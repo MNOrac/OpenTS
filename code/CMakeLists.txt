@@ -39,6 +39,11 @@ foreach(f ${OPENTS_RAW})
         endif()
     endforeach()
 
+    # Keep compiler probes from the ignored in-tree build directory out of the game sources.
+    if(f MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/out/build/.*")
+        set(EXCLUDED TRUE)
+    endif()
+
     if(NOT EXCLUDED)
         list(APPEND OPENTS_SRC "${f}")
     endif()

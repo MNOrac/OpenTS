@@ -14,13 +14,17 @@
 #include "_voxel.h"
 #include "bsurface.h"
 #include "fragmentcompositor.hh"
+#include "palette.h"
 #include "stbuffer.h"
 #include "voxlib.h"
 #include "voxeltranslucency.hh"
 #include "wwfile.h"
 
 #include <algorithm>
+#include <array>
 #include <iterator>
+#include <memory>
+#include <vector>
 
 BOOL VoxelDrawSystem::EnableLighting;
 BOOL VoxelDrawSystem::EnableZBuffer;
@@ -57,6 +61,89 @@ namespace {
 
 unsigned char VoxelBlendColorLookup[VoxelTranslucency::PALETTE_COLOR_LOOKUP_SIZE];
 
+struct PaletteBlendCacheEntry {
+	PaletteClass const * SourcePalette;
+	bool IsBuilt;
+	std::array<RGBStruct, VOXEL_PALETTE_SIZE> Palette;
+	std::array<RGBStruct, 16> RemapPalette;
+	std::vector<unsigned char> ColorLookup;
+
+	explicit PaletteBlendCacheEntry(PaletteClass const * source_palette) :
+		SourcePalette(source_palette),
+		IsBuilt(false),
+		ColorLookup(VoxelTranslucency::PALETTE_COLOR_LOOKUP_SIZE)
+	{
+	}
+};
+
+std::vector<std::unique_ptr<PaletteBlendCacheEntry>> PaletteBlendCache;
+
+
+bool Remap_Palette_Matches(PaletteBlendCacheEntry const & cache, PaletteClass const & palette)
+{
+	if (!cache.IsBuilt) {
+		return(false);
+	}
+
+	for (int index = 0; index < static_cast<int>(cache.RemapPalette.size()); index++) {
+		RGBClass const & color = palette[index + 16];
+		RGBStruct const & cached_color = cache.RemapPalette[index];
+		if (color.Get_Red() != cached_color.Red
+			|| color.Get_Green() != cached_color.Green
+			|| color.Get_Blue() != cached_color.Blue) {
+			return(false);
+		}
+	}
+
+	return(true);
+}
+
+
+void Build_Palette_Blend_Cache(PaletteBlendCacheEntry & cache, PaletteClass const & house_palette)
+{
+	std::array<RGBStruct, 16> remap_palette;
+	for (int index = 0; index < static_cast<int>(remap_palette.size()); index++) {
+		RGBClass const & color = house_palette[index + 16];
+		remap_palette[index].Red = color.Get_Red();
+		remap_palette[index].Green = color.Get_Green();
+		remap_palette[index].Blue = color.Get_Blue();
+	}
+
+	VoxelTranslucency::Build_Palette_With_Remap(
+		VoxelRGBColors, remap_palette.data(), VPLRemapStart, VPLRemapEnd, cache.Palette.data());
+	std::copy(remap_palette.begin(), remap_palette.end(), cache.RemapPalette.begin());
+	VoxelTranslucency::Build_Palette_Color_Lookup(cache.Palette.data(), cache.ColorLookup.data());
+	cache.IsBuilt = true;
+}
+
+
+VoxelTranslucency::PaletteBlendContext Get_Palette_Blend_Context(PaletteClass const * house_palette)
+{
+	if (house_palette == NULL) {
+		return(VoxelTranslucency::PaletteBlendContext{ VoxelRGBColors, VoxelBlendColorLookup });
+	}
+
+	PaletteBlendCacheEntry * cache_entry = NULL;
+	for (std::unique_ptr<PaletteBlendCacheEntry> const & entry : PaletteBlendCache) {
+		if (entry->SourcePalette == house_palette) {
+			cache_entry = entry.get();
+			break;
+		}
+	}
+
+	if (cache_entry == NULL) {
+		PaletteBlendCache.emplace_back(std::make_unique<PaletteBlendCacheEntry>(house_palette));
+		cache_entry = PaletteBlendCache.back().get();
+	}
+
+	if (!Remap_Palette_Matches(*cache_entry, *house_palette)) {
+		Build_Palette_Blend_Cache(*cache_entry, *house_palette);
+	}
+
+	return(VoxelTranslucency::PaletteBlendContext{
+		cache_entry->Palette.data(), cache_entry->ColorLookup.data() });
+}
+
 }
 
 
@@ -77,6 +164,7 @@ int VoxelDrawSystem::Load_VPL_File(FileClass & file)
 	VPLLUTCount = vpl.Header.LUTCount;
 	VPLUnused = vpl.Header.Unused;
 	if (result == 0) {
+		PaletteBlendCache.clear();
 		VoxelTranslucency::Build_Palette_Color_Lookup(VoxelRGBColors, VoxelBlendColorLookup);
 	}
 	return(result);
@@ -389,7 +477,7 @@ void VoxelDrawSystem::Render(Rect & rect, int & x, int & y)
 /// <returns>Returns with the region drawn -- the rectangle within the voxel buffer, and the
 /// point on the screen that it belongs at.</returns>
 /// <remarks>Reset must be called, and the objects prepared, before this routine.</remarks>
-SurfaceRegion VoxelDrawSystem::Render(void)
+SurfaceRegion VoxelDrawSystem::Render(PaletteClass const * remap_palette)
 {
 	static VoxelRenderStruct * render_data[64];
 	static FragmentCompositing::Compositor compositor(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
@@ -430,7 +518,7 @@ SurfaceRegion VoxelDrawSystem::Render(void)
 	bool const composite_sections = has_translucent_section && VoxelShadowRenderDataCount == 0;
 	if (composite_sections) {
 		compositor.Reset(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
-		VoxelTranslucency::PaletteBlendContext blend_context = { VoxelRGBColors, VoxelBlendColorLookup };
+		VoxelTranslucency::PaletteBlendContext blend_context = Get_Palette_Blend_Context(remap_palette);
 		BOOL const previous_zbuffer = VoxelDrawSystem::EnableZBuffer;
 		VoxelDrawSystem::EnableZBuffer = true;
 

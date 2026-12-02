@@ -32,6 +32,12 @@ namespace VoxelTranslucency
 	};
 
 	ParsedList Parse_List(std::string_view value);
+	void Build_Palette_With_Remap(
+		RGBStruct const * source_palette,
+		RGBStruct const * remap_palette,
+		int remap_start,
+		int remap_end,
+		RGBStruct * output_palette);
 	void Build_Palette_Color_Lookup(RGBStruct const * palette, unsigned char * lookup);
 	FragmentCompositing::CompositedPixel Blend_Palette_Fragment(
 		FragmentCompositing::CompositedPixel const & behind,

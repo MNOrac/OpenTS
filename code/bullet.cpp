@@ -1516,7 +1516,7 @@ void BulletClass::Draw_Voxel(VoxelDataStruct const & voxeldata, Matrix3D const &
 		VoxelDrawSystem::Prep_For_Object(voxlib, i, 0, VoxelCameraMatrix * matrix, 100);
 	}
 
-	SurfaceRegion region = VoxelDrawSystem::Render();
+	SurfaceRegion region = VoxelDrawSystem::Render(&ColorSchemes[Class->Color]->Palette);
 	flags = ShapeFlags_Type(flags & ~SHAPE_REMAP);
 	Blit_Block(*LogicalSurface, *ColorSchemes[Class->Color]->Converter, *VoxelDrawSystem::Get_Surface(), region.Bounds, region.Point + drawpoint, cliprect, NULL, ColorSchemes[Class->Color]->Converter->Blitter_From_Flags(ShapeFlags_Type(flags)), 0, ZGRAD_90DEG, brightness);
 }

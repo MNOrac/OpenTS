@@ -56,6 +56,29 @@ VoxelTranslucency::ParsedList VoxelTranslucency::Parse_List(std::string_view val
 }
 
 
+void VoxelTranslucency::Build_Palette_With_Remap(
+	RGBStruct const * source_palette,
+	RGBStruct const * remap_palette,
+	int remap_start,
+	int remap_end,
+	RGBStruct * output_palette)
+{
+	for (int index = 0; index < VOXEL_PALETTE_SIZE; index++) {
+		output_palette[index] = source_palette[index];
+	}
+
+	if (remap_start < 0 || remap_end < remap_start || remap_end >= VOXEL_PALETTE_SIZE) {
+		return;
+	}
+
+	int const remap_count = remap_end - remap_start;
+	for (int index = remap_start; index <= remap_end; index++) {
+		int const remap_index = remap_count == 0 ? 0 : (index - remap_start) * 15 / remap_count;
+		output_palette[index] = remap_palette[remap_index];
+	}
+}
+
+
 void VoxelTranslucency::Build_Palette_Color_Lookup(RGBStruct const * palette, unsigned char * lookup)
 {
 	for (unsigned int red = 0; red < 32; red++) {

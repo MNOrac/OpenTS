@@ -21,6 +21,7 @@
 class Surface;
 class BSurface;
 class FileClass;
+class PaletteClass;
 class VoxelLibrary;
 struct SurfaceRegion;
 class Vector3i16;
@@ -60,7 +61,7 @@ namespace VoxelDrawSystem
 	void Prep_For_Object(VoxelLibrary * voxlib, int layer, int info, Matrix3D const & transform, unsigned char opacity);
 
 	void Render(Rect & rect, int & x, int & y);
-	SurfaceRegion Render(void);
+	SurfaceRegion Render(PaletteClass const * remap_palette = NULL);
 
 	void Clear_Buffer(void);
 

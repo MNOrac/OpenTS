@@ -6318,7 +6318,7 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Object(VoxelDataStruct const & vo
 			voxlib, layer, 0, VoxelCameraMatrix * mtx, voxeldata.Get_Section_Opacity(layer));
 	}
 
-	SurfaceRegion region = VoxelDrawSystem::Render();
+	SurfaceRegion region = VoxelDrawSystem::Render(&ColorSchemes[House->Scheme]->Palette);
 	Rect cliprect = xcliprect;
 
 	if (LogicalSurface != EightBitSurface) {
