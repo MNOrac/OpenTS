@@ -802,6 +802,11 @@ void ObjectTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
 
+	// Art settings are reconstructed after save load rather than stored in the save.
+	Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBodyTranslucency", Voxel);
+	Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelTurretTranslucency", AuxVoxel);
+	Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBarrelTranslucency", AuxVoxel2);
+
 	Clear_Voxel_Index();
 
 	delete Voxel.VoxLib;
