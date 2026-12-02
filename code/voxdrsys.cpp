@@ -432,17 +432,18 @@ SurfaceRegion VoxelDrawSystem::Render(void)
 		compositor.Reset(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
 		VoxelTranslucency::PaletteBlendContext blend_context = { VoxelRGBColors, VoxelBlendColorLookup };
 		BOOL const previous_zbuffer = VoxelDrawSystem::EnableZBuffer;
-		// The depth-buffered drawer rejects valid pixels whose depth is zero.
-		VoxelDrawSystem::EnableZBuffer = false;
+		VoxelDrawSystem::EnableZBuffer = true;
 
 		for (index = 0; index < VoxelRenderDataCount; index++) {
 			Clear_Buffer();
+			Clear_Z_Buffer();
 			render_data[index]->VoxLib->Render_Object(*render_data[index], center);
 
 			for (unsigned int pixel = 0; pixel < VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT; pixel++) {
 				if (VoxelDrawBuffer[pixel] != 0 && VoxelDrawOpacityBuffer[pixel] != 0) {
+					unsigned char depth = VoxelDrawZBuffer[pixel];
 					bool const added = compositor.Add_Fragment(
-						pixel, index, VoxelDrawBuffer[pixel], VoxelDrawOpacityBuffer[pixel]);
+						pixel, depth, VoxelDrawBuffer[pixel], VoxelDrawOpacityBuffer[pixel]);
 					assert(added);
 					(void)added;
 				}

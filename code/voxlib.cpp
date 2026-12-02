@@ -1304,7 +1304,7 @@ void __cdecl Draw_Voxel_Regular_Normals_ZBuffer(VoxelFuncArgumentStruct * state)
 
 							/// Compute buffer index and write color
 							unsigned int buffer_index = (pixel_x >> 8) | (pixel_y & 0xFF00);
-							if ((pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
+							if (VoxelDrawBuffer[buffer_index] == 0 || (pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
 								VoxelDrawZBuffer[buffer_index] = (pixel_z >> 8);
 								VoxelDrawBuffer[buffer_index] = value;
 								VoxelDrawBuffer[buffer_index + 1] = value;
@@ -1409,7 +1409,7 @@ void __cdecl Draw_Voxel_Reverse_Normals_ZBuffer(VoxelFuncArgumentStruct * state)
 
 							/// Compute buffer index and write color
 							unsigned int buffer_index = (pixel_x >> 8) | (pixel_y & 0xFF00);
-							if ((pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
+							if (VoxelDrawBuffer[buffer_index] == 0 || (pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
 								VoxelDrawZBuffer[buffer_index] = (pixel_z >> 8);
 								VoxelDrawBuffer[buffer_index] = value;
 								VoxelDrawBuffer[buffer_index + 1] = value;
@@ -1729,7 +1729,7 @@ void __cdecl Draw_Voxel_Regular_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 
 							/// Compute buffer index and write color
 							unsigned int buffer_index = (pixel_x >> 8) | (pixel_y & 0xFF00);
-							if ((pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
+							if (VoxelDrawBuffer[buffer_index] == 0 || (pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
 
 								/*
 								 * Byte 2 - color index
@@ -1843,7 +1843,7 @@ void __cdecl Draw_Voxel_Reverse_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 
 							/// Compute buffer index and write color
 							unsigned int buffer_index = (pixel_x >> 8) | (pixel_y & 0xFF00);
-							if ((pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
+							if (VoxelDrawBuffer[buffer_index] == 0 || (pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
 
 								/*
 								 * Byte 3 - normal index
@@ -2173,7 +2173,7 @@ void __cdecl Draw_Voxel_Regular_ZBuffer(VoxelFuncArgumentStruct * state)
 
 							/// Compute buffer index and write color
 							unsigned int buffer_index = (pixel_x >> 8) | (pixel_y & 0xFF00);
-							if ((pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
+							if (VoxelDrawBuffer[buffer_index] == 0 || (pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
 								VoxelDrawZBuffer[buffer_index] = (pixel_z >> 8);
 								VoxelDrawBuffer[buffer_index] = value;
 								VoxelDrawBuffer[buffer_index + 1] = value;
@@ -2273,7 +2273,7 @@ void __cdecl Draw_Voxel_Reverse_ZBuffer(VoxelFuncArgumentStruct * state)
 
 							/// Compute buffer index and write color
 							unsigned int buffer_index = (pixel_x >> 8) | (pixel_y & 0xFF00);
-							if ((pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
+							if (VoxelDrawBuffer[buffer_index] == 0 || (pixel_z >> 8) > VoxelDrawZBuffer[buffer_index]) {
 								VoxelDrawZBuffer[buffer_index] = (pixel_z >> 8);
 								VoxelDrawBuffer[buffer_index] = value;
 								VoxelDrawBuffer[buffer_index + 1] = value;
