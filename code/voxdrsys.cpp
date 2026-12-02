@@ -13,8 +13,10 @@
 
 #include "_voxel.h"
 #include "bsurface.h"
+#include "fragmentcompositor.hh"
 #include "stbuffer.h"
 #include "voxlib.h"
+#include "voxeltranslucency.hh"
 #include "wwfile.h"
 
 #include <algorithm>
@@ -51,6 +53,12 @@ int VPLUnused;
 
 unsigned char Voxel256Array[VOXEL_PALETTE_SIZE];
 
+namespace {
+
+unsigned char VoxelBlendColorLookup[VoxelTranslucency::PALETTE_COLOR_LOOKUP_SIZE];
+
+}
+
 
 /// <summary>
 /// Loads the voxel palette library from a file.
@@ -68,6 +76,9 @@ int VoxelDrawSystem::Load_VPL_File(FileClass & file)
 	VPLRemapEnd = vpl.Header.RemapEnd;
 	VPLLUTCount = vpl.Header.LUTCount;
 	VPLUnused = vpl.Header.Unused;
+	if (result == 0) {
+		VoxelTranslucency::Build_Palette_Color_Lookup(VoxelRGBColors, VoxelBlendColorLookup);
+	}
 	return(result);
 }
 
@@ -381,6 +392,8 @@ void VoxelDrawSystem::Render(Rect & rect, int & x, int & y)
 SurfaceRegion VoxelDrawSystem::Render(void)
 {
 	static VoxelRenderStruct * render_data[64];
+	static FragmentCompositing::Compositor compositor(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
+	static FragmentCompositing::CompositedPixel composited_pixels[VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT];
 
 	int index;
 
@@ -406,9 +419,43 @@ SurfaceRegion VoxelDrawSystem::Render(void)
 		}
 	}
 
-	// TODO: [Voxel Translucency] Preserve covered section fragments for compositing; z-buffered
-	// draws discard them and unbuffered draws overwrite them in render order.
-	if (VoxelDrawSystem::EnableZBuffer) {
+	bool has_translucent_section = false;
+	for (index = 0; index < VoxelRenderDataCount; index++) {
+		if (render_data[index]->Opacity < 100) {
+			has_translucent_section = true;
+			break;
+		}
+	}
+
+	bool const composite_sections = has_translucent_section && VoxelShadowRenderDataCount == 0;
+	if (composite_sections) {
+		compositor.Reset(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
+		VoxelTranslucency::PaletteBlendContext blend_context = { VoxelRGBColors, VoxelBlendColorLookup };
+		BOOL const previous_zbuffer = VoxelDrawSystem::EnableZBuffer;
+		VoxelDrawSystem::EnableZBuffer = true;
+
+		for (index = 0; index < VoxelRenderDataCount; index++) {
+			Clear_Buffer();
+			Clear_Z_Buffer();
+			render_data[index]->VoxLib->Render_Object(*render_data[index], center);
+
+			for (unsigned int pixel = 0; pixel < VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT; pixel++) {
+				if (VoxelDrawBuffer[pixel] != 0 && VoxelDrawOpacityBuffer[pixel] != 0) {
+					unsigned char depth = VoxelDrawZBuffer[pixel];
+					assert(compositor.Add_Fragment(
+						pixel, 255 - depth, VoxelDrawBuffer[pixel], VoxelDrawOpacityBuffer[pixel]));
+				}
+			}
+		}
+
+		assert(compositor.Resolve(composited_pixels, VoxelTranslucency::Blend_Palette_Fragment, &blend_context));
+		for (unsigned int pixel = 0; pixel < VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT; pixel++) {
+			VoxelDrawBuffer[pixel] = static_cast<unsigned char>(composited_pixels[pixel].Color);
+			VoxelDrawOpacityBuffer[pixel] = composited_pixels[pixel].Opacity;
+		}
+
+		VoxelDrawSystem::EnableZBuffer = previous_zbuffer;
+	} else if (VoxelDrawSystem::EnableZBuffer) {
 		for (index = VoxelRenderDataCount - 1; index >= 0; index--) {
 			render_data[index]->VoxLib->Render_Object(*render_data[index], center);
 		}

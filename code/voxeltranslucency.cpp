@@ -10,6 +10,7 @@
 #include "always.h"
 
 #include "voxeltranslucency.hh"
+#include "voxel.hh"
 
 #include <charconv>
 #include <cctype>
@@ -51,5 +52,64 @@ VoxelTranslucency::ParsedList VoxelTranslucency::Parse_List(std::string_view val
 		start = end + 1;
 	}
 
+	return(result);
+}
+
+
+void VoxelTranslucency::Build_Palette_Color_Lookup(RGBStruct const * palette, unsigned char * lookup)
+{
+	for (unsigned int red = 0; red < 32; red++) {
+		for (unsigned int green = 0; green < 32; green++) {
+			for (unsigned int blue = 0; blue < 32; blue++) {
+				int sample_red = static_cast<int>(red * 8 + 4);
+				int sample_green = static_cast<int>(green * 8 + 4);
+				int sample_blue = static_cast<int>(blue * 8 + 4);
+				int closest_color = 1;
+				int closest_distance = 3 * 255 * 255 + 1;
+
+				for (int color = 1; color < VOXEL_PALETTE_SIZE; color++) {
+					int red_delta = sample_red - palette[color].Red;
+					int green_delta = sample_green - palette[color].Green;
+					int blue_delta = sample_blue - palette[color].Blue;
+					int distance = red_delta * red_delta + green_delta * green_delta + blue_delta * blue_delta;
+					if (distance < closest_distance) {
+						closest_distance = distance;
+						closest_color = color;
+					}
+				}
+
+				unsigned int lookup_index = (red << 10) | (green << 5) | blue;
+				lookup[lookup_index] = static_cast<unsigned char>(closest_color);
+			}
+		}
+	}
+}
+
+
+FragmentCompositing::CompositedPixel VoxelTranslucency::Blend_Palette_Fragment(
+	FragmentCompositing::CompositedPixel const & behind,
+	FragmentCompositing::Fragment const & front,
+	void * context)
+{
+	PaletteBlendContext const * blend_context = static_cast<PaletteBlendContext const *>(context);
+	unsigned int front_opacity = front.Opacity;
+	unsigned int back_weight = behind.Opacity * (100 - front_opacity);
+	unsigned int coverage = front_opacity * 100 + back_weight;
+
+	if (coverage == 0) {
+		FragmentCompositing::CompositedPixel empty = { 0, 0 };
+		return(empty);
+	}
+
+	RGBStruct const & front_color = blend_context->Palette[front.Color];
+	RGBStruct const & back_color = blend_context->Palette[behind.Color];
+	unsigned int red = (front_color.Red * front_opacity * 100 + back_color.Red * back_weight + coverage / 2) / coverage;
+	unsigned int green = (front_color.Green * front_opacity * 100 + back_color.Green * back_weight + coverage / 2) / coverage;
+	unsigned int blue = (front_color.Blue * front_opacity * 100 + back_color.Blue * back_weight + coverage / 2) / coverage;
+	unsigned int lookup_index = ((red >> 3) << 10) | ((green >> 3) << 5) | (blue >> 3);
+
+	FragmentCompositing::CompositedPixel result;
+	result.Color = blend_context->ColorLookup[lookup_index];
+	result.Opacity = static_cast<unsigned char>((coverage + 50) / 100);
 	return(result);
 }
