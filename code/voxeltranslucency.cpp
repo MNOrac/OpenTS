@@ -16,6 +16,12 @@
 #include <cctype>
 
 
+/// <summary>
+/// Parses comma-separated section opacities and records invalid entries for caller reporting.
+/// Invalid entries use full opacity; an empty value produces no entries.
+/// </summary>
+/// <param name="value">The list text from the art configuration, or an empty string when omitted.</param>
+/// <returns>One opacity per entry, with invalid entries replaced by 100.</returns>
 VoxelTranslucency::ParsedList VoxelTranslucency::Parse_List(std::string_view value)
 {
 	ParsedList result;
@@ -56,6 +62,16 @@ VoxelTranslucency::ParsedList VoxelTranslucency::Parse_List(std::string_view val
 }
 
 
+/// <summary>
+/// Copies a source palette and substitutes the house colors across the voxel remap band.
+/// Each remap-band entry maps proportionally onto the supplied 16-color ramp.
+/// An invalid remap range leaves the copied palette unchanged.
+/// </summary>
+/// <param name="source_palette">The original voxel palette.</param>
+/// <param name="remap_palette">The 16 colors for the active house.</param>
+/// <param name="remap_start">The first remappable voxel palette index.</param>
+/// <param name="remap_end">The last remappable voxel palette index.</param>
+/// <param name="output_palette">Receives the copied palette with its remap band replaced.</param>
 void VoxelTranslucency::Build_Palette_With_Remap(
 	RGBStruct const * source_palette,
 	RGBStruct const * remap_palette,
@@ -79,6 +95,12 @@ void VoxelTranslucency::Build_Palette_With_Remap(
 }
 
 
+/// <summary>
+/// Builds a lookup from quantized RGB values to their nearest nontransparent palette entry.
+/// Palette index zero remains reserved for transparent pixels.
+/// </summary>
+/// <param name="palette">The colors to search.</param>
+/// <param name="lookup">Receives one palette index for each 5-bit RGB value.</param>
 void VoxelTranslucency::Build_Palette_Color_Lookup(RGBStruct const * palette, unsigned char * lookup)
 {
 	for (unsigned int red = 0; red < 32; red++) {
@@ -109,6 +131,14 @@ void VoxelTranslucency::Build_Palette_Color_Lookup(RGBStruct const * palette, un
 }
 
 
+/// <summary>
+/// Blends a palette-indexed fragment over the accumulated pixel using percentage coverage.
+/// The color lookup maps the blended RGB value back to an index for the outer draw blitter.
+/// </summary>
+/// <param name="behind">The color and coverage already accumulated at this pixel.</param>
+/// <param name="front">The next fragment, ordered from farther to nearer.</param>
+/// <param name="context">A palette and matching nearest-color lookup.</param>
+/// <returns>The blended palette index and resulting coverage.</returns>
 FragmentCompositing::CompositedPixel VoxelTranslucency::Blend_Palette_Fragment(
 	FragmentCompositing::CompositedPixel const & behind,
 	FragmentCompositing::Fragment const & front,
@@ -126,6 +156,7 @@ FragmentCompositing::CompositedPixel VoxelTranslucency::Blend_Palette_Fragment(
 
 	RGBStruct const & front_color = blend_context->Palette[front.Color];
 	RGBStruct const & back_color = blend_context->Palette[behind.Color];
+	// Integer weights preserve the percentage coverage while avoiding floating-point palette math.
 	unsigned int red = (front_color.Red * front_opacity * 100 + back_color.Red * back_weight + coverage / 2) / coverage;
 	unsigned int green = (front_color.Green * front_opacity * 100 + back_color.Green * back_weight + coverage / 2) / coverage;
 	unsigned int blue = (front_color.Blue * front_opacity * 100 + back_color.Blue * back_weight + coverage / 2) / coverage;

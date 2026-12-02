@@ -29,12 +29,15 @@ struct VoxelDataStruct
 
 	~VoxelDataStruct(void); /// lives in object.cpp
 
+	/*
+	 * Returns a section's configured opacity, or full opacity when its entry is omitted.
+	 */
 	unsigned char Get_Section_Opacity(unsigned int section) const
 	{
 		return(section < SectionOpacity.size() ? SectionOpacity[section] : 100);
 	}
 
-	std::vector<unsigned char> SectionOpacity;
+	std::vector<unsigned char> SectionOpacity;	// unlisted section entries use full opacity.
 
 	/*
 	 * This points to the voxel model loaded from the object's VXL file, or NULL when the

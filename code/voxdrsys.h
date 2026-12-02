@@ -58,9 +58,11 @@ namespace VoxelDrawSystem
 	void Reset(void);
 
 	void Prep_For_Shadow(VoxelLibrary * voxlib, int layer, int info, Matrix3D const & camera, Matrix3D const & motion, Vector3 const & light);
+	// Opacity is copied into the low-level voxel drawer's per-pixel opacity buffer.
 	void Prep_For_Object(VoxelLibrary * voxlib, int layer, int info, Matrix3D const & transform, unsigned char opacity);
 
 	void Render(Rect & rect, int & x, int & y);
+	// Uses the house remap palette when translucency requires palette-space composition.
 	SurfaceRegion Render(PaletteClass const * remap_palette = NULL);
 
 	void Clear_Buffer(void);
@@ -76,7 +78,7 @@ struct VoxelRenderStruct {
 	VoxelLibrary * VoxLib;					/// The voxel library to use.
 	int Layer;								/// The layer to use.
 	int Info;								/// The layer info to use.
-	unsigned char Opacity;
+	unsigned char Opacity;					// Section opacity, copied to each covered pixel.
 	int AnchorCornerIndex;					/// Which corner is the anchor corner, determines the orientation.
 	Vector3 MinBounds;						/// The minimum bounds of the voxel model.
 	Vector3 MaxBounds;						/// The maximum bounds of the voxel model.
@@ -168,9 +170,12 @@ struct VoxelFuncArgumentStruct {
 };
 extern "C" {
 extern unsigned char VoxelPaletteTranslateTable[MAX_PALETTE_LOOKUP_ENTRIES][VOXEL_PALETTE_SIZE];
+// Palette index zero marks an empty pixel, allowing depth zero to be a valid first hit.
 extern unsigned char VoxelDrawBuffer[];
+// Stores each covered pixel's section opacity for the section compositor and final blit.
 extern unsigned char VoxelDrawOpacityBuffer[];
 extern unsigned char VoxelDrawZBuffer[];
+// Set before drawing a section; the rasterizers copy it to VoxelDrawOpacityBuffer.
 extern unsigned char VoxelCurrentOpacity;
 }
 

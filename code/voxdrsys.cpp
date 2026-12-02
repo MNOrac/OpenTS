@@ -62,12 +62,16 @@ namespace {
 unsigned char VoxelBlendColorLookup[VoxelTranslucency::PALETTE_COLOR_LOOKUP_SIZE];
 
 struct PaletteBlendCacheEntry {
-	PaletteClass const * SourcePalette;
+	PaletteClass const * SourcePalette;	// Identifies the house scheme whose remap is cached.
 	bool IsBuilt;
-	std::array<RGBStruct, VOXEL_PALETTE_SIZE> Palette;
-	std::array<RGBStruct, 16> RemapPalette;
-	std::vector<unsigned char> ColorLookup;
+	std::array<RGBStruct, VOXEL_PALETTE_SIZE> Palette;	// Voxel colors with the house ramp substituted.
+	std::array<RGBStruct, 16> RemapPalette;				// Last ramp used to build the lookup.
+	std::vector<unsigned char> ColorLookup;				// Quantized RGB to palette-index map.
 
+	/// <summary>
+	/// Creates an unbuilt blend cache entry for one house palette.
+	/// </summary>
+	/// <param name="source_palette">The house palette used to identify this cache entry.</param>
 	explicit PaletteBlendCacheEntry(PaletteClass const * source_palette) :
 		SourcePalette(source_palette),
 		IsBuilt(false),
@@ -79,6 +83,12 @@ struct PaletteBlendCacheEntry {
 std::vector<std::unique_ptr<PaletteBlendCacheEntry>> PaletteBlendCache;
 
 
+/// <summary>
+/// Checks whether a cached voxel blend palette still matches the house remap ramp.
+/// </summary>
+/// <param name="cache">The cached palette and ramp snapshot.</param>
+/// <param name="palette">The current house palette.</param>
+/// <returns>Returns true when the cached ramp matches all 16 current colors.</returns>
 bool Remap_Palette_Matches(PaletteBlendCacheEntry const & cache, PaletteClass const & palette)
 {
 	if (!cache.IsBuilt) {
@@ -99,6 +109,11 @@ bool Remap_Palette_Matches(PaletteBlendCacheEntry const & cache, PaletteClass co
 }
 
 
+/// <summary>
+/// Rebuilds the blend palette and lookup used to retain house colors in translucent overlaps.
+/// </summary>
+/// <param name="cache">The cache entry that receives the palette and lookup.</param>
+/// <param name="house_palette">The active house's 16-color remap ramp.</param>
 void Build_Palette_Blend_Cache(PaletteBlendCacheEntry & cache, PaletteClass const & house_palette)
 {
 	std::array<RGBStruct, 16> remap_palette;
@@ -117,6 +132,12 @@ void Build_Palette_Blend_Cache(PaletteBlendCacheEntry & cache, PaletteClass cons
 }
 
 
+/// <summary>
+/// Returns the base or house-specific palette context used by the fragment compositor.
+/// House contexts are cached because the RGB lookup covers every quantized palette color.
+/// </summary>
+/// <param name="house_palette">The active house palette, or null for the base voxel palette.</param>
+/// <returns>A palette and matching RGB-to-index lookup for fragment blending.</returns>
 VoxelTranslucency::PaletteBlendContext Get_Palette_Blend_Context(PaletteClass const * house_palette)
 {
 	if (house_palette == NULL) {
@@ -343,8 +364,11 @@ void VoxelDrawSystem::Prep_For_Shadow(VoxelLibrary * voxlib, int layer, int info
 /// render list, growing the bounds that the whole scene will be composed within. Call it
 /// once for every layer of the object that should appear.
 /// </summary>
+/// <param name="voxlib">The voxel model to draw.</param>
+/// <param name="layer">The layer within the model.</param>
 /// <param name="info">The layer info variant of the model to draw.</param>
 /// <param name="transform">The camera transform combined with the object's own.</param>
+/// <param name="opacity">The section opacity copied to pixels drawn from this layer.</param>
 /// <remarks>Reset must be called before the first object of a frame is prepared.</remarks>
 void VoxelDrawSystem::Prep_For_Object(VoxelLibrary * voxlib, int layer, int info, Matrix3D const & transform, unsigned char opacity)
 {
@@ -470,10 +494,12 @@ void VoxelDrawSystem::Render(Rect & rect, int & x, int & y)
 
 
 /// <summary>
-/// Draws every prepared voxel object into the drawing buffer.
-/// This routine finishes the voxel drawing sequence. The shadows go down first, then the
-/// objects in depth order, and the caller blits the result out of the voxel surface.
+/// Draws prepared voxel objects and resolves translucent section overlaps.
+/// When any section is translucent and no shadow is queued, each section is captured
+/// separately and composited far-to-near. The optional palette supplies the owner's remap
+/// ramp so blended remap colors remain tied to that house.
 /// </summary>
+/// <param name="remap_palette">The owning house palette, or null for the base voxel palette.</param>
 /// <returns>Returns with the region drawn -- the rectangle within the voxel buffer, and the
 /// point on the screen that it belongs at.</returns>
 /// <remarks>Reset must be called, and the objects prepared, before this routine.</remarks>
@@ -522,6 +548,7 @@ SurfaceRegion VoxelDrawSystem::Render(PaletteClass const * remap_palette)
 		BOOL const previous_zbuffer = VoxelDrawSystem::EnableZBuffer;
 		VoxelDrawSystem::EnableZBuffer = true;
 
+		// Isolate each layer so the compositor receives its own depth, color, and opacity.
 		for (index = 0; index < VoxelRenderDataCount; index++) {
 			Clear_Buffer();
 			Clear_Z_Buffer();

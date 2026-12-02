@@ -16,30 +16,38 @@
 
 namespace FragmentCompositing
 {
+	// A color value and opacity for one covered pixel. Lower depth values sort farther away.
 	struct Fragment {
-		int Depth;
-		std::uint32_t Color;
-		unsigned char Opacity;
+		int Depth;						// Lower values are farther away.
+		std::uint32_t Color;				// Interpreted by the caller's blend policy.
+		unsigned char Opacity;			// Percentage from zero through 100.
 	};
 
 
+	// The blended color and accumulated opacity for one pixel.
 	struct CompositedPixel {
-		std::uint32_t Color;
-		unsigned char Opacity;
+		std::uint32_t Color;				// Interpreted by the caller's blend policy.
+		unsigned char Opacity;			// Caller-defined accumulated opacity or coverage.
 	};
 
 
-	// The caller defines color encoding, blending, and accumulated opacity semantics.
+	// The caller defines color encoding, front-over-behind blending, and coverage semantics.
 	using BlendPolicy = CompositedPixel (*)(CompositedPixel const & behind, Fragment const & front, void * context);
 
 
+	// Collects fragments and resolves each pixel in far-to-near depth order.
 	class Compositor {
 		public:
+			// Creates an empty compositor for the requested output size.
 			explicit Compositor(std::size_t pixel_count = 0);
 
+			// Discards queued fragments and sets the valid pixel-index range.
 			void Reset(std::size_t pixel_count);
+
+			// Queues a fragment; zero-opacity fragments are ignored.
 			bool Add_Fragment(std::size_t pixel_index, int depth, std::uint32_t color, unsigned char opacity);
-			// Lower depth values are farther; fragments at equal depth keep submission order.
+
+			// Resolves into an exactly sized output; equal-depth fragments keep submission order.
 			bool Resolve(std::span<CompositedPixel> output, BlendPolicy blend, void * context);
 
 		private:

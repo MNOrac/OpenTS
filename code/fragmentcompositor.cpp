@@ -14,6 +14,10 @@
 #include <algorithm>
 
 
+/// <summary>
+/// Creates an empty compositor for a fixed number of output pixels.
+/// </summary>
+/// <param name="pixel_count">The number of valid pixel indices.</param>
 FragmentCompositing::Compositor::Compositor(std::size_t pixel_count) :
 	PixelCount(0),
 	NextSubmissionOrder(0)
@@ -22,6 +26,10 @@ FragmentCompositing::Compositor::Compositor(std::size_t pixel_count) :
 }
 
 
+/// <summary>
+/// Discards queued fragments and sets the valid pixel-index range.
+/// </summary>
+/// <param name="pixel_count">The number of pixels the next resolution will produce.</param>
 void FragmentCompositing::Compositor::Reset(std::size_t pixel_count)
 {
 	PixelCount = pixel_count;
@@ -30,6 +38,15 @@ void FragmentCompositing::Compositor::Reset(std::size_t pixel_count)
 }
 
 
+/// <summary>
+/// Queues a fragment for one pixel when its index and opacity are valid.
+/// Zero-opacity fragments are accepted but not stored.
+/// </summary>
+/// <param name="pixel_index">The output pixel this fragment covers.</param>
+/// <param name="depth">The fragment depth; lower values are farther away.</param>
+/// <param name="color">The caller-defined color value.</param>
+/// <param name="opacity">The fragment opacity, from zero through 100.</param>
+/// <returns>Returns false for an out-of-range pixel index or opacity.</returns>
 bool FragmentCompositing::Compositor::Add_Fragment(std::size_t pixel_index, int depth, std::uint32_t color, unsigned char opacity)
 {
 	if (pixel_index >= PixelCount || opacity > 100) {
@@ -50,6 +67,14 @@ bool FragmentCompositing::Compositor::Add_Fragment(std::size_t pixel_index, int 
 }
 
 
+/// <summary>
+/// Resolves queued fragments into per-pixel colors by applying the caller's blend policy.
+/// Fragments are processed far-to-near, with submission order breaking equal-depth ties.
+/// </summary>
+/// <param name="output">The output span, which must contain one entry per pixel.</param>
+/// <param name="blend">The policy that combines a fragment with the accumulated pixel.</param>
+/// <param name="context">Optional caller-owned state passed to the blend policy.</param>
+/// <returns>Returns false when the output size is wrong or the blend policy is null.</returns>
 bool FragmentCompositing::Compositor::Resolve(std::span<FragmentCompositing::CompositedPixel> output, BlendPolicy blend, void * context)
 {
 	if (output.size() != PixelCount || blend == nullptr) {
