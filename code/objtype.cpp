@@ -692,11 +692,10 @@ bool ObjectTypeClass::Read_INI(CCINIClass const & ini)
 		IsNewTheater = ArtINI.Get_Bool(GraphicName, "NewTheater", IsNewTheater);
 
 		IsVoxel = ArtINI.Get_Bool(GraphicName, "Voxel", IsVoxel);
-		if (RTTI != RTTI_BULLETTYPE) {
-			Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBodyTranslucency", Voxel);
-			Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelTurretTranslucency", AuxVoxel);
-			Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBarrelTranslucency", AuxVoxel2);
-		}
+		Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBodyTranslucency", Voxel);
+		Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelTurretTranslucency", AuxVoxel);
+		Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBarrelTranslucency", AuxVoxel2);
+		
 		if (!IsVoxel) {
 			Fetch_Normal_Image();
 		}
