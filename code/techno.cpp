@@ -6199,6 +6199,16 @@ void TechnoClass::Draw_Voxel(VoxelDataStruct const & voxeldata, int frame, int k
 	flags = ShapeFlags_Type(~negflags & (flags|SHAPE_ALPHA));
 
 	Rect cliprect = xcliprect;
+	bool has_translucent_section = false;
+	if (voxeldata.VoxLib != NULL) {
+		for (unsigned int layer = 0; layer < voxeldata.VoxLib->Get_Layer_Count(); layer++) {
+			if (voxeldata.Get_Section_Opacity(layer) < 100) {
+				has_translucent_section = true;
+				break;
+			}
+		}
+	}
+	bool const use_cache = key != -1 && !has_translucent_section;
 
 	if (RTTI == RTTI_UNIT && ((UnitClass const *)this)->IsCompositingToEightBitSurface && key != -1) {
 		flags = ShapeFlags_Type(flags|SHAPE_NOTRANS);
@@ -6206,7 +6216,7 @@ void TechnoClass::Draw_Voxel(VoxelDataStruct const & voxeldata, int frame, int k
 
 	brightness = Apparent_Brightness(brightness);
 
-	if (key != -1) {
+	if (use_cache) {
 		StaticBufferClass::Entry * entry = (*cache)[key];
 		if (entry != NULL) {
 			Techno_Blit_Voxel(*entry, point, cliprect, flags, brightness);
@@ -6217,7 +6227,7 @@ void TechnoClass::Draw_Voxel(VoxelDataStruct const & voxeldata, int frame, int k
 	SurfaceRegion region = Techno_Render_Voxel_Object(voxeldata, matrix, point, cliprect, frame, flags, brightness);
 	UnitCompositeDirtyRect = Union(UnitCompositeDirtyRect, Rect(region.Point.X + point.X, region.Point.Y + point.Y, region.Bounds.Width, region.Bounds.Height));
 
-	if (key == -1) return;
+	if (!use_cache) return;
 
 	StaticBufferClass::Entry * data = VoxelStaticBuffer.Add(*VoxelDrawSystem::Get_Surface(), region);
 	if (data == NULL || !cache->Add_Index(key, data)) {
@@ -6332,9 +6342,76 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Object(VoxelDataStruct const & vo
 		predoffset = Get_Predator_Offset();
 	}
 
-	// TODO: [Voxel Translucency] Apply the per-pixel opacity buffer instead of one blitter for
-	// the whole flattened voxel.
-	Blit_Block(*LogicalSurface, *converter, *VoxelDrawSystem::Get_Surface(), region.Bounds, region.Point + point, cliprect, NULL, converter->Blitter_From_Flags(flags), Get_Z_Adjust(), Get_Z_Gradient(), brightness, predoffset);
+	Surface & source = *VoxelDrawSystem::Get_Surface();
+	Rect source_bounds = Intersect(region.Bounds, source.Get_Rect());
+	bool const composite_to_eightbit = RTTI == RTTI_UNIT && ((UnitClass const *)this)->IsCompositingToEightBitSurface;
+	ShapeFlags_Type const translucency_flags = ShapeFlags_Type(SHAPE_TRANSLUCENT25 | SHAPE_TRANSLUCENT50 | SHAPE_TRANSLUCENT75);
+	unsigned int visual_opacity = 100;
+	switch (flags & translucency_flags) {
+		case SHAPE_TRANSLUCENT25:
+			visual_opacity = 25;
+			break;
+		case SHAPE_TRANSLUCENT50:
+			visual_opacity = 50;
+			break;
+		case SHAPE_TRANSLUCENT75:
+			visual_opacity = 75;
+			break;
+	}
+
+	auto get_pixel_flags = [flags, translucency_flags, visual_opacity](unsigned char opacity) {
+		unsigned int effective_opacity = (static_cast<unsigned int>(opacity) * visual_opacity + 50) / 100;
+		ShapeFlags_Type pixel_flags = ShapeFlags_Type(flags & ~translucency_flags);
+		if (effective_opacity < 38) {
+			pixel_flags = ShapeFlags_Type(pixel_flags | SHAPE_TRANSLUCENT25);
+		} else if (effective_opacity < 63) {
+			pixel_flags = ShapeFlags_Type(pixel_flags | SHAPE_TRANSLUCENT50);
+		} else if (effective_opacity < 88) {
+			pixel_flags = ShapeFlags_Type(pixel_flags | SHAPE_TRANSLUCENT75);
+		}
+		return(pixel_flags);
+	};
+
+	bool has_partial_opacity = false;
+	for (int y = source_bounds.Y; y < source_bounds.Y + source_bounds.Height && !has_partial_opacity; y++) {
+		for (int x = source_bounds.X; x < source_bounds.X + source_bounds.Width; x++) {
+			unsigned char opacity = VoxelDrawOpacityBuffer[y * VOXEL_BITMAP_WIDTH + x];
+			if (opacity > 0 && opacity < 100) {
+				has_partial_opacity = true;
+				break;
+			}
+		}
+	}
+
+	// TODO: [Voxel Translucency] Preserve partial opacity through the eight-bit unit composite.
+	if (!has_partial_opacity || composite_to_eightbit) {
+		Blit_Block(*LogicalSurface, *converter, source, region.Bounds, region.Point + point, cliprect, NULL, converter->Blitter_From_Flags(flags), Get_Z_Adjust(), Get_Z_Gradient(), brightness, predoffset);
+	} else {
+		for (int y = source_bounds.Y; y < source_bounds.Y + source_bounds.Height; y++) {
+			int x = source_bounds.X;
+			while (x < source_bounds.X + source_bounds.Width) {
+				unsigned char opacity = VoxelDrawOpacityBuffer[y * VOXEL_BITMAP_WIDTH + x];
+				if (opacity == 0) {
+					x++;
+					continue;
+				}
+
+				ShapeFlags_Type pixel_flags = get_pixel_flags(opacity);
+				int run_start = x++;
+				while (x < source_bounds.X + source_bounds.Width) {
+					unsigned char next_opacity = VoxelDrawOpacityBuffer[y * VOXEL_BITMAP_WIDTH + x];
+					if (next_opacity == 0 || get_pixel_flags(next_opacity) != pixel_flags) {
+						break;
+					}
+					x++;
+				}
+
+				Rect run_bounds(run_start, y, x - run_start, 1);
+				Point2D drawpoint = region.Point + point + Point2D(run_start - region.Bounds.X, y - region.Bounds.Y);
+				Blit_Block(*LogicalSurface, *converter, source, run_bounds, drawpoint, cliprect, NULL, converter->Blitter_From_Flags(pixel_flags), Get_Z_Adjust(), Get_Z_Gradient(), brightness, predoffset);
+			}
+		}
+	}
 
 	return(region);
 }
