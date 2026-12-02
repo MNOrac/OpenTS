@@ -24,6 +24,8 @@ BOOL VoxelDrawSystem::EnableLighting;
 BOOL VoxelDrawSystem::EnableZBuffer;
 
 unsigned char VoxelDrawBuffer[VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT * VOXEL_BITMAP_BPP];
+unsigned char VoxelDrawOpacityBuffer[VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT * VOXEL_BITMAP_BPP];
+unsigned char VoxelCurrentOpacity = 100;
 BSurface VoxelSurface(VOXEL_BITMAP_WIDTH, VOXEL_BITMAP_HEIGHT, VOXEL_BITMAP_BPP, VoxelDrawBuffer);
 
 unsigned char VoxelDrawZBuffer[VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT * VOXEL_BITMAP_BPP];
@@ -245,7 +247,7 @@ void VoxelDrawSystem::Prep_For_Shadow(VoxelLibrary * voxlib, int layer, int info
 /// <param name="info">The layer info variant of the model to draw.</param>
 /// <param name="transform">The camera transform combined with the object's own.</param>
 /// <remarks>Reset must be called before the first object of a frame is prepared.</remarks>
-void VoxelDrawSystem::Prep_For_Object(VoxelLibrary * voxlib, int layer, int info, Matrix3D const & transform)
+void VoxelDrawSystem::Prep_For_Object(VoxelLibrary * voxlib, int layer, int info, Matrix3D const & transform, unsigned char opacity)
 {
 	VoxelLibrary::LayerInfoStruct const & layer_info = voxlib->Get_Layer_Info(layer, info);
 
@@ -256,6 +258,7 @@ void VoxelDrawSystem::Prep_For_Object(VoxelLibrary * voxlib, int layer, int info
 	data.Info = info;
 	data.Layer = layer;
 	data.VoxLib = voxlib;
+	data.Opacity = opacity;
 
 	for (int i = 0; i < FACING_COUNT; i++) {
 		data.BoxCorner[i] = transform * layer_info.BoxCorner[i];
@@ -403,6 +406,8 @@ SurfaceRegion VoxelDrawSystem::Render(void)
 		}
 	}
 
+	// TODO: [Voxel Translucency] Preserve covered section fragments for compositing; z-buffered
+	// draws discard them and unbuffered draws overwrite them in render order.
 	if (VoxelDrawSystem::EnableZBuffer) {
 		for (index = VoxelRenderDataCount - 1; index >= 0; index--) {
 			render_data[index]->VoxLib->Render_Object(*render_data[index], center);
@@ -434,6 +439,7 @@ SurfaceRegion VoxelDrawSystem::Render(void)
 void VoxelDrawSystem::Clear_Buffer(void)
 {
 	std::fill(std::begin(VoxelDrawBuffer), std::end(VoxelDrawBuffer), 0);
+	std::fill(std::begin(VoxelDrawOpacityBuffer), std::end(VoxelDrawOpacityBuffer), 0);
 }
 
 

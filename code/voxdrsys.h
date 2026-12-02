@@ -57,7 +57,7 @@ namespace VoxelDrawSystem
 	void Reset(void);
 
 	void Prep_For_Shadow(VoxelLibrary * voxlib, int layer, int info, Matrix3D const & camera, Matrix3D const & motion, Vector3 const & light);
-	void Prep_For_Object(VoxelLibrary * voxlib, int layer, int info, Matrix3D const & transform);
+	void Prep_For_Object(VoxelLibrary * voxlib, int layer, int info, Matrix3D const & transform, unsigned char opacity);
 
 	void Render(Rect & rect, int & x, int & y);
 	SurfaceRegion Render(void);
@@ -75,6 +75,7 @@ struct VoxelRenderStruct {
 	VoxelLibrary * VoxLib;					/// The voxel library to use.
 	int Layer;								/// The layer to use.
 	int Info;								/// The layer info to use.
+	unsigned char Opacity;
 	int AnchorCornerIndex;					/// Which corner is the anchor corner, determines the orientation.
 	Vector3 MinBounds;						/// The minimum bounds of the voxel model.
 	Vector3 MaxBounds;						/// The maximum bounds of the voxel model.
@@ -167,7 +168,9 @@ struct VoxelFuncArgumentStruct {
 extern "C" {
 extern unsigned char VoxelPaletteTranslateTable[MAX_PALETTE_LOOKUP_ENTRIES][VOXEL_PALETTE_SIZE];
 extern unsigned char VoxelDrawBuffer[];
+extern unsigned char VoxelDrawOpacityBuffer[];
 extern unsigned char VoxelDrawZBuffer[];
+extern unsigned char VoxelCurrentOpacity;
 }
 
 extern RGBStruct VoxelRGBColors[VOXEL_PALETTE_SIZE];

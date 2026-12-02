@@ -224,7 +224,9 @@ void VoxelAnimClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) cons
 				matrix = BounceClass::Get_Matrix();
 				VoxelDrawSystem::Precalculate_Light(voxlib, 0, 0, matrix, VoxelLightSource);
 				VoxelDrawSystem::Reset();
-				VoxelDrawSystem::Prep_For_Object(voxlib, Class->VoxelIndex, 0, VoxelCameraMatrix * matrix);
+				VoxelDrawSystem::Prep_For_Object(
+					voxlib, Class->VoxelIndex, 0, VoxelCameraMatrix * matrix,
+					Class->Voxel.Get_Section_Opacity(Class->VoxelIndex));
 
 				VoxelDrawSystem::Render(fromrect, x, y);
 
@@ -250,6 +252,8 @@ void VoxelAnimClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) cons
 					drawpoint.X = x + point.X;
 					drawpoint.Y = y + point.Y;
 
+					// TODO: [Voxel Translucency] Apply per-section opacity before the voxel
+					// animation is blitted with one opacity for the whole image.
 					Blit_Block(*LogicalSurface, *drawer, *VoxelDrawSystem::Get_Surface(), fromrect, drawpoint, cliprect, 0, drawer->Blitter_From_Flags(flags), -2 - TacticalMap->Z_Lepton_To_Pixel(Height), ZGRAD_GROUND, brightness);
 				}
 			}

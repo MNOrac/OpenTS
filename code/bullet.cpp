@@ -1513,7 +1513,7 @@ void BulletClass::Draw_Voxel(VoxelDataStruct const & voxeldata, Matrix3D const &
 			Matrix3D hva_transform = motlib->Get_Layer_Matrix(i, frame);
 			matrix = transform * hva_transform;
 		}
-		VoxelDrawSystem::Prep_For_Object(voxlib, i, 0, VoxelCameraMatrix * matrix);
+		VoxelDrawSystem::Prep_For_Object(voxlib, i, 0, VoxelCameraMatrix * matrix, 100);
 	}
 
 	SurfaceRegion region = VoxelDrawSystem::Render();

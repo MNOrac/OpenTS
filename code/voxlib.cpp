@@ -824,6 +824,7 @@ void VoxelLibrary::Render_Object(VoxelRenderStruct & voxel, Vector3 & center)
 		funcnum |= 8;
 	}
 
+	VoxelCurrentOpacity = voxel.Opacity;
 	VoxelDrawFunctions[funcnum](&arg);
 }
 
@@ -1099,6 +1100,8 @@ void __cdecl Draw_Voxel_Regular_Normals(VoxelFuncArgumentStruct * state)
 							unsigned int buffer_index = (pixel_x >> 8) | (pixel_y & 0xFF00);
 							VoxelDrawBuffer[buffer_index] = color_index;
 							VoxelDrawBuffer[buffer_index + 1] = color_index;
+							VoxelDrawOpacityBuffer[buffer_index] = VoxelCurrentOpacity;
+							VoxelDrawOpacityBuffer[buffer_index + 1] = VoxelCurrentOpacity;
 
 							pixel_x += state->TransformMatrix[3].I;
 							pixel_y += state->TransformMatrix[3].J;
@@ -1187,6 +1190,8 @@ void __cdecl Draw_Voxel_Reverse_Normals(VoxelFuncArgumentStruct * state)
 							unsigned int buffer_index = (pixel_x >> 8) | (pixel_y & 0xFF00);
 							VoxelDrawBuffer[buffer_index] = color_index;
 							VoxelDrawBuffer[buffer_index + 1] = color_index;
+							VoxelDrawOpacityBuffer[buffer_index] = VoxelCurrentOpacity;
+							VoxelDrawOpacityBuffer[buffer_index + 1] = VoxelCurrentOpacity;
 
 							pixel_x += state->TransformMatrix[3].I;
 							pixel_y += state->TransformMatrix[3].J;
@@ -1303,6 +1308,8 @@ void __cdecl Draw_Voxel_Regular_Normals_ZBuffer(VoxelFuncArgumentStruct * state)
 								VoxelDrawZBuffer[buffer_index] = (pixel_z >> 8);
 								VoxelDrawBuffer[buffer_index] = value;
 								VoxelDrawBuffer[buffer_index + 1] = value;
+								VoxelDrawOpacityBuffer[buffer_index] = VoxelCurrentOpacity;
+								VoxelDrawOpacityBuffer[buffer_index + 1] = VoxelCurrentOpacity;
 								VoxelDrawZBuffer[buffer_index + 1] = (pixel_z >> 8);
 							}
 
@@ -1406,6 +1413,8 @@ void __cdecl Draw_Voxel_Reverse_Normals_ZBuffer(VoxelFuncArgumentStruct * state)
 								VoxelDrawZBuffer[buffer_index] = (pixel_z >> 8);
 								VoxelDrawBuffer[buffer_index] = value;
 								VoxelDrawBuffer[buffer_index + 1] = value;
+								VoxelDrawOpacityBuffer[buffer_index] = VoxelCurrentOpacity;
+								VoxelDrawOpacityBuffer[buffer_index + 1] = VoxelCurrentOpacity;
 								VoxelDrawZBuffer[buffer_index + 1] = (pixel_z >> 8);
 							}
 
@@ -1525,6 +1534,8 @@ void __cdecl Draw_Voxel_Regular_Normals_Lighting(VoxelFuncArgumentStruct * state
 
 							VoxelDrawBuffer[buffer_index] = color_index;
 							VoxelDrawBuffer[buffer_index + 1] = color_index;
+							VoxelDrawOpacityBuffer[buffer_index] = VoxelCurrentOpacity;
+							VoxelDrawOpacityBuffer[buffer_index + 1] = VoxelCurrentOpacity;
 
 							pixel_x += state->TransformMatrix[3].I;
 							pixel_y += state->TransformMatrix[3].J;
@@ -1616,6 +1627,8 @@ void __cdecl Draw_Voxel_Reverse_Normals_Lighting(VoxelFuncArgumentStruct * state
 
 							VoxelDrawBuffer[buffer_index] = color_index;
 							VoxelDrawBuffer[buffer_index + 1] = color_index;
+							VoxelDrawOpacityBuffer[buffer_index] = VoxelCurrentOpacity;
+							VoxelDrawOpacityBuffer[buffer_index + 1] = VoxelCurrentOpacity;
 
 							pixel_x += state->TransformMatrix[3].I;
 							pixel_y += state->TransformMatrix[3].J;
@@ -1737,6 +1750,8 @@ void __cdecl Draw_Voxel_Regular_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 								VoxelDrawZBuffer[buffer_index + 1] = (pixel_z >> 8);
 								VoxelDrawBuffer[buffer_index] = color_index;
 								VoxelDrawBuffer[buffer_index + 1] = color_index;
+								VoxelDrawOpacityBuffer[buffer_index] = VoxelCurrentOpacity;
+								VoxelDrawOpacityBuffer[buffer_index + 1] = VoxelCurrentOpacity;
 							} else {
 								/*
 								 * Byte 2 - color index
@@ -1849,6 +1864,8 @@ void __cdecl Draw_Voxel_Reverse_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 								VoxelDrawZBuffer[buffer_index + 1] = (pixel_z >> 8);
 								VoxelDrawBuffer[buffer_index] = color_index;
 								VoxelDrawBuffer[buffer_index + 1] = color_index;
+								VoxelDrawOpacityBuffer[buffer_index] = VoxelCurrentOpacity;
+								VoxelDrawOpacityBuffer[buffer_index + 1] = VoxelCurrentOpacity;
 							} else {
 
 								/*
@@ -1967,6 +1984,7 @@ void __cdecl Draw_Voxel_Regular(VoxelFuncArgumentStruct * state)
 							/// Compute buffer index and write color. Unlike the shaded
 							/// drawers, this one covers a single buffer byte per voxel.
 							VoxelDrawBuffer[(pixel_x >> 8) | (pixel_y & 0xFF00)] = color_index;
+							VoxelDrawOpacityBuffer[(pixel_x >> 8) | (pixel_y & 0xFF00)] = VoxelCurrentOpacity;
 
 							pixel_x += state->TransformMatrix[3].I;
 							pixel_y += state->TransformMatrix[3].J;
@@ -2047,6 +2065,7 @@ void __cdecl Draw_Voxel_Reverse(VoxelFuncArgumentStruct * state)
 							/// Compute buffer index and write color. Unlike the shaded
 							/// drawers, this one covers a single buffer byte per voxel.
 							VoxelDrawBuffer[(pixel_x >> 8) | (pixel_y & 0xFF00)] = color_index;
+							VoxelDrawOpacityBuffer[(pixel_x >> 8) | (pixel_y & 0xFF00)] = VoxelCurrentOpacity;
 
 							pixel_x += state->TransformMatrix[3].I;
 							pixel_y += state->TransformMatrix[3].J;
@@ -2158,6 +2177,8 @@ void __cdecl Draw_Voxel_Regular_ZBuffer(VoxelFuncArgumentStruct * state)
 								VoxelDrawZBuffer[buffer_index] = (pixel_z >> 8);
 								VoxelDrawBuffer[buffer_index] = value;
 								VoxelDrawBuffer[buffer_index + 1] = value;
+								VoxelDrawOpacityBuffer[buffer_index] = VoxelCurrentOpacity;
+								VoxelDrawOpacityBuffer[buffer_index + 1] = VoxelCurrentOpacity;
 								VoxelDrawZBuffer[buffer_index + 1] = (pixel_z >> 8);
 							}
 
@@ -2256,6 +2277,8 @@ void __cdecl Draw_Voxel_Reverse_ZBuffer(VoxelFuncArgumentStruct * state)
 								VoxelDrawZBuffer[buffer_index] = (pixel_z >> 8);
 								VoxelDrawBuffer[buffer_index] = value;
 								VoxelDrawBuffer[buffer_index + 1] = value;
+								VoxelDrawOpacityBuffer[buffer_index] = VoxelCurrentOpacity;
+								VoxelDrawOpacityBuffer[buffer_index + 1] = VoxelCurrentOpacity;
 								VoxelDrawZBuffer[buffer_index + 1] = (pixel_z >> 8);
 							}
 

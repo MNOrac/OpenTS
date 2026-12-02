@@ -6304,7 +6304,8 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Object(VoxelDataStruct const & vo
 			Matrix3D mtx3 = motlib->Get_Layer_Matrix(layer, frame);
 			mtx = mtx2 * mtx3;
 		}
-		VoxelDrawSystem::Prep_For_Object(voxlib, layer, 0, VoxelCameraMatrix * mtx);
+		VoxelDrawSystem::Prep_For_Object(
+			voxlib, layer, 0, VoxelCameraMatrix * mtx, voxeldata.Get_Section_Opacity(layer));
 	}
 
 	SurfaceRegion region = VoxelDrawSystem::Render();
@@ -6331,6 +6332,8 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Object(VoxelDataStruct const & vo
 		predoffset = Get_Predator_Offset();
 	}
 
+	// TODO: [Voxel Translucency] Apply the per-pixel opacity buffer instead of one blitter for
+	// the whole flattened voxel.
 	Blit_Block(*LogicalSurface, *converter, *VoxelDrawSystem::Get_Surface(), region.Bounds, region.Point + point, cliprect, NULL, converter->Blitter_From_Flags(flags), Get_Z_Adjust(), Get_Z_Gradient(), brightness, predoffset);
 
 	return(region);
@@ -6379,6 +6382,8 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Shadow(VoxelDataStruct const & vo
 /// <param name="brightness">The brightness to draw the image with.</param>
 void TechnoClass::Techno_Blit_Voxel(StaticBufferClass::Entry const & entry, Point2D const & point, Rect const & cliprect, ShapeFlags_Type flags, int brightness) const
 {
+	// TODO: [Voxel Translucency] Preserve section opacity in cached images and apply it per pixel;
+	// this RLE image and its flags represent one opacity for the whole voxel.
 	BSurface bsurface(entry.Width, entry.Height, 1, entry.Data);
 	flags = ShapeFlags_Type(flags & ~SHAPE_REMAP);
 

@@ -36,6 +36,8 @@
 #include "unittype.h"
 #include "vector.h"
 #include "voc.h"
+#include "vqalib/vqadebug.h"
+#include "voxeltranslucency.hh"
 
 #include <algorithm>
 
@@ -51,6 +53,36 @@ void const * ObjectTypeClass::Pip2Shapes = 0;
 void const * ObjectTypeClass::TalkBubbleShapes = 0;
 
 DynamicVectorClass<ObjectTypeClass *> ObjectTypeClass::ObjectTypes;
+
+namespace {
+
+void Read_Voxel_Section_Opacity(
+	CCINIClass const & ini, char const * graphic, char const * key, VoxelDataStruct & voxel)
+{
+	VoxelTranslucency::ParsedList parsed = VoxelTranslucency::Parse_List(ini.Get_String(graphic, key));
+	voxel.SectionOpacity = parsed.Values;
+
+	for (std::string const & invalid : parsed.InvalidValues) {
+		DebugString("Art.ini [%s]: invalid %s value '%s'; using 100.\n", graphic, key, invalid.c_str());
+	}
+}
+
+
+void Validate_Voxel_Section_Opacity(VoxelDataStruct & voxel, char const * graphic, char const * key)
+{
+	if (voxel.VoxLib == NULL || voxel.VoxLib->Load_Failed()) {
+		return;
+	}
+
+	unsigned int section_count = voxel.VoxLib->Get_Layer_Count();
+	if (voxel.SectionOpacity.size() > section_count) {
+		DebugString("Art.ini [%s]: %s has %u values for %u voxel sections; trailing values are ignored.\n",
+			graphic, key, static_cast<unsigned int>(voxel.SectionOpacity.size()), section_count);
+		voxel.SectionOpacity.resize(section_count);
+	}
+}
+
+}
 
 
 /***********************************************************************************************
@@ -503,6 +535,10 @@ void ObjectTypeClass::Fetch_Voxel_Image(void)
 			//}
 		}
 	}
+	Validate_Voxel_Section_Opacity(Voxel, GraphicName, "VoxelBodyTranslucency");
+	Validate_Voxel_Section_Opacity(AuxVoxel, GraphicName, "VoxelTurretTranslucency");
+	Validate_Voxel_Section_Opacity(AuxVoxel2, GraphicName, "VoxelBarrelTranslucency");
+
 	if (!failed) {
 		int largest = Voxel.VoxLib->Get_Layer_Info(0, 0).XSize;
 		for (int i = 0; i < (int)Voxel.VoxLib->Get_Layer_Count(); i++) {
@@ -656,6 +692,11 @@ bool ObjectTypeClass::Read_INI(CCINIClass const & ini)
 		IsNewTheater = ArtINI.Get_Bool(GraphicName, "NewTheater", IsNewTheater);
 
 		IsVoxel = ArtINI.Get_Bool(GraphicName, "Voxel", IsVoxel);
+		if (RTTI != RTTI_BULLETTYPE) {
+			Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBodyTranslucency", Voxel);
+			Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelTurretTranslucency", AuxVoxel);
+			Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBarrelTranslucency", AuxVoxel2);
+		}
 		if (!IsVoxel) {
 			Fetch_Normal_Image();
 		}

@@ -13,6 +13,8 @@
 #include "stbuffer.h"
 #include "voxlib.h"
 
+#include <vector>
+
 template<class INDEX, class T> class IndexClass;
 class Matrix3D;
 class Vector3;
@@ -26,6 +28,13 @@ struct VoxelDataStruct
 	}
 
 	~VoxelDataStruct(void); /// lives in object.cpp
+
+	unsigned char Get_Section_Opacity(unsigned int section) const
+	{
+		return(section < SectionOpacity.size() ? SectionOpacity[section] : 100);
+	}
+
+	std::vector<unsigned char> SectionOpacity;
 
 	/*
 	 * This points to the voxel model loaded from the object's VXL file, or NULL when the

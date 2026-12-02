@@ -2426,6 +2426,8 @@ bool UnitClass::Render(Rect & rect, bool forced, bool extras_only) const
 /// <param name="brightness">The lighting level to blit the unit at.</param>
 void UnitClass::Unit_Blit_Voxel(Surface & surface, Point2D drawpoint, Rect cliprect, int brightness) const
 {
+	// TODO: [Voxel Translucency] Carry per-section opacity into the eight-bit unit image and
+	// preserve it when this image is drawn onto the destination.
 	bool fudge = false;
 	Point2D pt;
 	pt.Y = (2 * (80 - UnitCompositeDirtyRect.Y) - UnitCompositeDirtyRect.Height) / 2;
