@@ -212,6 +212,7 @@
 
 #include "bench.hh"
 #include "tube.hh"
+#include "voxeltranslucency.hh"
 
 #include <algorithm>
 #include <intrin.h>
