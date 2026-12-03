@@ -39,7 +39,6 @@
 #include "vqalib/vqadebug.h"
 #include "voxeltranslucency.hh"
 
-#include <algorithm>
 
 /*
 **	Selected objects have a special marking box around them. This is the shapes that are
@@ -56,6 +55,13 @@ DynamicVectorClass<ObjectTypeClass *> ObjectTypeClass::ObjectTypes;
 
 namespace {
 
+/// <summary>
+/// Reads a voxel section opacity list and logs invalid entries replaced by full opacity.
+/// </summary>
+/// <param name="ini">The art configuration to read.</param>
+/// <param name="graphic">The art section name.</param>
+/// <param name="key">The opacity-list key.</param>
+/// <param name="voxel">The voxel data that receives the parsed values.</param>
 void Read_Voxel_Section_Opacity(
 	CCINIClass const & ini, char const * graphic, char const * key, VoxelDataStruct & voxel)
 {
@@ -68,6 +74,12 @@ void Read_Voxel_Section_Opacity(
 }
 
 
+/// <summary>
+/// Truncates opacity entries that do not correspond to a loaded voxel section.
+/// </summary>
+/// <param name="voxel">The voxel data whose section count limits the list.</param>
+/// <param name="graphic">The art section name used in any diagnostic.</param>
+/// <param name="key">The opacity-list key used in any diagnostic.</param>
 void Validate_Voxel_Section_Opacity(VoxelDataStruct & voxel, char const * graphic, char const * key)
 {
 	if (voxel.VoxLib == NULL || voxel.VoxLib->Load_Failed()) {
@@ -695,7 +707,7 @@ bool ObjectTypeClass::Read_INI(CCINIClass const & ini)
 		Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBodyTranslucency", Voxel);
 		Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelTurretTranslucency", AuxVoxel);
 		Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBarrelTranslucency", AuxVoxel2);
-		
+
 		if (!IsVoxel) {
 			Fetch_Normal_Image();
 		}

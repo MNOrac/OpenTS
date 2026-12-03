@@ -6292,11 +6292,17 @@ void TechnoClass::Techno_Draw_Voxel_Shadow(VoxelDataStruct const & voxeldata, in
 /// <summary>
 /// Renders a voxel object and blits the result to the screen.
 /// This is the low level voxel routine that Draw_Voxel falls back on when there is no
-/// cached image to use. The owning house's color scheme, the sinking clip and the predator
-/// offset are all applied here, and the region returned is what the caller hands on to the
-/// voxel cache.
+/// cached image to use. The owning house's color scheme, sinking clip and predator offset
+/// are applied here. Non-eight-bit composite paths blit partial-coverage pixels in groups;
+/// each pass keeps the full region so its depth gradient stays aligned.
 /// </summary>
 /// <param name="voxeldata">The voxel and motion libraries to render from.</param>
+/// <param name="matrix">The object's render transform.</param>
+/// <param name="point">The destination position.</param>
+/// <param name="xcliprect">The destination clipping rectangle.</param>
+/// <param name="frame">The voxel animation frame.</param>
+/// <param name="flags">The shape-style draw effects to apply.</param>
+/// <param name="brightness">The lighting level for the final blit.</param>
 /// <returns>Returns with the surface region the object was rendered into.</returns>
 SurfaceRegion TechnoClass::Techno_Render_Voxel_Object(VoxelDataStruct const & voxeldata, Matrix3D const & matrix, Point2D const & point, Rect const & xcliprect, int frame, ShapeFlags_Type flags, int brightness) const
 {
@@ -6360,6 +6366,7 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Object(VoxelDataStruct const & vo
 	}
 
 	auto get_pixel_flags = [flags, translucency_flags, visual_opacity](unsigned char opacity) {
+		// Native blitters accept only preset levels, so combine object and section opacity first.
 		unsigned int effective_opacity = (static_cast<unsigned int>(opacity) * visual_opacity + 50) / 100;
 		ShapeFlags_Type pixel_flags = ShapeFlags_Type((flags & ~translucency_flags) | SHAPE_ALPHA);
 		if (effective_opacity < 38) {
@@ -6411,6 +6418,7 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Object(VoxelDataStruct const & vo
 			std::fill(std::begin(voxel_blit_buffer), std::end(voxel_blit_buffer), 0);
 			bool has_pixels = false;
 
+			// Keep the full source rectangle so Bit_Blit uses the same depth gradient for each mask.
 			for (int y = source_bounds.Y; y < source_bounds.Y + source_bounds.Height; y++) {
 				for (int x = source_bounds.X; x < source_bounds.X + source_bounds.Width; x++) {
 					int pixel = y * VOXEL_BITMAP_WIDTH + x;
