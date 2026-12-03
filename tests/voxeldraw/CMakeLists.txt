@@ -5,7 +5,9 @@ opents_add_test(VoxelDraw
     NAME voxeldraw
     SOURCES voxeldraw.cpp
     ENGINE
+        fragmentcompositor.cpp
         voxlib.cpp
+        voxeltranslucency.cpp
     INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}
     DEFINITIONS WIN32 _WINDOWS _MBCS
     FLOAT

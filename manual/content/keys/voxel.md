@@ -1,7 +1,7 @@
 ---
 key: Voxel
 summary: Draws a vehicle, aircraft, or projectile from a voxel model instead of a shape file.
-see_also: ["Image", "ShadowIndex", "Turret", "Theater"]
+see_also: ["Image", "ShadowIndex", "Turret", "Theater", "VoxelBodyTranslucency", "VoxelTurretTranslucency", "VoxelBarrelTranslucency"]
 when_omitted:
   kind: value
   value: "no"
@@ -25,6 +25,8 @@ A companion whose `.VXL` is missing is not drawn, and nothing else changes, so a
 On a ParticleType the flag stops the particle's shape from loading when a scenario starts, so the particle is not drawn. Loading a saved game brings the shape back. Leave the flag off particle types.
 
 Voxel models have no theater variants. [`Theater=yes`](/keys/theater/) and [`NewTheater=yes`](/keys/newtheater/) never change which `.VXL` and `.HVA` files load.
+
+For translucency settings on individual voxel sections, see [Voxel section translucency](/systems/voxel-section-translucency/).
 
 :::caution[A voxel type has no shape to fall back on]
 A vehicle or aircraft marked here is drawn from its model or not at all. A missing or misnamed `.VXL` leaves its body undrawn while it goes on fighting.

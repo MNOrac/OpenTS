@@ -26188,7 +26188,7 @@ VoxUnitPromoted:
 Voxel:
   key: Voxel
   scopes:
-  - applies_to:
+  - applies_to: &id027
     - AircraftType
     - AnimType
     - BuildingType
@@ -26316,6 +26316,40 @@ VoxelBarrelScale:
       source: code/builtype.cpp
       guard: null
     level: BuildingTypeClass
+VoxelBarrelTranslucency:
+  key: VoxelBarrelTranslucency
+  scopes:
+  - applies_to: *id027
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: string
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: ObjectTypeClass
+      member: null
+      source: code/objtype.cpp
+      guard: null
+    level: ObjectTypeClass
+VoxelBodyTranslucency:
+  key: VoxelBodyTranslucency
+  scopes:
+  - applies_to: *id027
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: string
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: ObjectTypeClass
+      member: null
+      source: code/objtype.cpp
+      guard: null
+    level: ObjectTypeClass
 VoxelIndex:
   key: VoxelIndex
   scopes:
@@ -26333,6 +26367,23 @@ VoxelIndex:
       source: code/vanimtype.cpp
       guard: null
     level: VoxelAnimTypeClass
+VoxelTurretTranslucency:
+  key: VoxelTurretTranslucency
+  scopes:
+  - applies_to: *id027
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: string
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: ObjectTypeClass
+      member: null
+      source: code/objtype.cpp
+      guard: null
+    level: ObjectTypeClass
 Wake:
   key: Wake
   scopes:
