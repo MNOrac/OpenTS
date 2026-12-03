@@ -17,11 +17,11 @@
 
 
 /// <summary>
-/// Parses comma-separated section opacities and records invalid entries for caller reporting.
+/// Parses translucency percentages, stores their inverse opacity, and records invalid entries.
 /// Invalid entries use full opacity; an empty value produces no entries.
 /// </summary>
 /// <param name="value">The list text from the art configuration, or an empty string when omitted.</param>
-/// <returns>One opacity per entry, with invalid entries replaced by 100.</returns>
+/// <returns>One opacity per entry, with invalid entries replaced by full opacity.</returns>
 VoxelTranslucency::ParsedList VoxelTranslucency::Parse_List(std::string_view value)
 {
 	ParsedList result;
@@ -42,14 +42,14 @@ VoxelTranslucency::ParsedList VoxelTranslucency::Parse_List(std::string_view val
 			token.remove_suffix(1);
 		}
 
-		int opacity = 100;
-		auto parsed = std::from_chars(token.data(), token.data() + token.size(), opacity);
+		int translucency = 100;
+		auto parsed = std::from_chars(token.data(), token.data() + token.size(), translucency);
 		if (token.empty() || parsed.ec != std::errc() || parsed.ptr != token.data() + token.size()
-			|| (opacity != 0 && opacity != 25 && opacity != 50 && opacity != 75 && opacity != 100)) {
+			|| (translucency != 0 && translucency != 25 && translucency != 50 && translucency != 75 && translucency != 100)) {
 			result.Values.push_back(100);
 			result.InvalidValues.emplace_back(raw_token);
 		} else {
-			result.Values.push_back(static_cast<unsigned char>(opacity));
+			result.Values.push_back(static_cast<unsigned char>(100 - translucency));
 		}
 
 		if (end == value.size()) {
@@ -59,6 +59,26 @@ VoxelTranslucency::ParsedList VoxelTranslucency::Parse_List(std::string_view val
 	}
 
 	return(result);
+}
+
+
+/// <summary>
+/// Selects the engine's supported translucency level for a nonzero opacity.
+/// </summary>
+/// <param name="opacity">The pixel's visible opacity percentage.</param>
+/// <returns>The 25%, 50%, or 75% translucency level, or zero for an opaque pixel.</returns>
+unsigned char VoxelTranslucency::Select_Blit_Translucency(unsigned char opacity)
+{
+	if (opacity < 38) {
+		return(75);
+	}
+	if (opacity < 63) {
+		return(50);
+	}
+	if (opacity < 88) {
+		return(25);
+	}
+	return(0);
 }
 
 

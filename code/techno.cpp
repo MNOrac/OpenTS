@@ -6355,13 +6355,13 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Object(VoxelDataStruct const & vo
 	unsigned int visual_opacity = 100;
 	switch (flags & translucency_flags) {
 		case SHAPE_TRANSLUCENT25:
-			visual_opacity = 25;
+			visual_opacity = 75;
 			break;
 		case SHAPE_TRANSLUCENT50:
 			visual_opacity = 50;
 			break;
 		case SHAPE_TRANSLUCENT75:
-			visual_opacity = 75;
+			visual_opacity = 25;
 			break;
 	}
 
@@ -6369,11 +6369,13 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Object(VoxelDataStruct const & vo
 		// Native blitters accept only preset levels, so combine object and section opacity first.
 		unsigned int effective_opacity = (static_cast<unsigned int>(opacity) * visual_opacity + 50) / 100;
 		ShapeFlags_Type pixel_flags = ShapeFlags_Type((flags & ~translucency_flags) | SHAPE_ALPHA);
-		if (effective_opacity < 38) {
+		unsigned char const translucency = VoxelTranslucency::Select_Blit_Translucency(
+			static_cast<unsigned char>(effective_opacity));
+		if (translucency == 25) {
 			pixel_flags = ShapeFlags_Type(pixel_flags | SHAPE_TRANSLUCENT25);
-		} else if (effective_opacity < 63) {
+		} else if (translucency == 50) {
 			pixel_flags = ShapeFlags_Type(pixel_flags | SHAPE_TRANSLUCENT50);
-		} else if (effective_opacity < 88) {
+		} else if (translucency == 75) {
 			pixel_flags = ShapeFlags_Type(pixel_flags | SHAPE_TRANSLUCENT75);
 		}
 		return(pixel_flags);

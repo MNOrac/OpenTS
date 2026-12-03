@@ -22,10 +22,10 @@ namespace VoxelTranslucency
 	// Lookup-table cells for the 5-bit-per-channel RGB quantization used by the compositor.
 	constexpr std::size_t PALETTE_COLOR_LOOKUP_SIZE = 32 * 32 * 32;
 
-	// Parsed per-section opacity settings; invalid entries are recorded and replaced with 100.
+	// Parsed section translucency settings converted to opacity; invalid entries are fully opaque.
 	struct ParsedList {
-		std::vector<unsigned char> Values;		// One value per list entry, in percent.
-		std::vector<std::string> InvalidValues;	// Original text for entries replaced with 100.
+		std::vector<unsigned char> Values;		// One opacity per list entry, in percent.
+		std::vector<std::string> InvalidValues;	// Original text for entries replaced with full opacity.
 	};
 
 	// Palette and nearest-color lookup used while resolving voxel-section fragments.
@@ -34,8 +34,11 @@ namespace VoxelTranslucency
 		unsigned char const * ColorLookup;		// Maps quantized RGB values back to palette indices.
 	};
 
-	// Parses comma-separated section opacities; supported values are 0, 25, 50, 75, and 100.
+	// Parses comma-separated translucency percentages and returns their inverse opacity.
 	ParsedList Parse_List(std::string_view value);
+
+	// Maps nonzero visible opacity to the nearest translucency level supported by voxel blitters.
+	unsigned char Select_Blit_Translucency(unsigned char opacity);
 
 	// Copies a source palette and replaces its remap band with the 16 supplied house colors.
 	void Build_Palette_With_Remap(

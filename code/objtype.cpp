@@ -58,19 +58,27 @@ namespace {
 /// <summary>
 /// Reads a voxel section opacity list and logs invalid entries replaced by full opacity.
 /// </summary>
-/// <param name="ini">The art configuration to read.</param>
+/// <param name="value">The list text read from the art configuration.</param>
 /// <param name="graphic">The art section name.</param>
 /// <param name="key">The opacity-list key.</param>
 /// <param name="voxel">The voxel data that receives the parsed values.</param>
 void Read_Voxel_Section_Opacity(
-	CCINIClass const & ini, char const * graphic, char const * key, VoxelDataStruct & voxel)
+	std::string const & value, char const * graphic, char const * key, VoxelDataStruct & voxel)
 {
-	VoxelTranslucency::ParsedList parsed = VoxelTranslucency::Parse_List(ini.Get_String(graphic, key));
+	VoxelTranslucency::ParsedList parsed = VoxelTranslucency::Parse_List(value);
 	voxel.SectionOpacity = parsed.Values;
 
 	for (std::string const & invalid : parsed.InvalidValues) {
-		DebugString("Art.ini [%s]: invalid %s value '%s'; using 100.\n", graphic, key, invalid.c_str());
+		DebugString("Art.ini [%s]: invalid %s value '%s'; using 0 translucency (fully opaque).\n",
+			graphic, key, invalid.c_str());
 	}
+}
+
+
+void Read_Voxel_Section_Opacity(
+	CCINIClass const & ini, char const * graphic, char const * key, VoxelDataStruct & voxel)
+{
+	Read_Voxel_Section_Opacity(ini.Get_String(graphic, key), graphic, key, voxel);
 }
 
 
@@ -704,9 +712,12 @@ bool ObjectTypeClass::Read_INI(CCINIClass const & ini)
 		IsNewTheater = ArtINI.Get_Bool(GraphicName, "NewTheater", IsNewTheater);
 
 		IsVoxel = ArtINI.Get_Bool(GraphicName, "Voxel", IsVoxel);
-		Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBodyTranslucency", Voxel);
-		Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelTurretTranslucency", AuxVoxel);
-		Read_Voxel_Section_Opacity(ArtINI, GraphicName, "VoxelBarrelTranslucency", AuxVoxel2);
+		Read_Voxel_Section_Opacity(
+			ArtINI.Get_String(GraphicName, "VoxelBodyTranslucency"), GraphicName, "VoxelBodyTranslucency", Voxel);
+		Read_Voxel_Section_Opacity(
+			ArtINI.Get_String(GraphicName, "VoxelTurretTranslucency"), GraphicName, "VoxelTurretTranslucency", AuxVoxel);
+		Read_Voxel_Section_Opacity(
+			ArtINI.Get_String(GraphicName, "VoxelBarrelTranslucency"), GraphicName, "VoxelBarrelTranslucency", AuxVoxel2);
 
 		if (!IsVoxel) {
 			Fetch_Normal_Image();
