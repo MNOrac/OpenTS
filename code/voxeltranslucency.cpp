@@ -164,6 +164,10 @@ FragmentCompositing::CompositedPixel VoxelTranslucency::Blend_Palette_Fragment(
 	FragmentCompositing::Fragment const & front,
 	void * context)
 {
+	if (behind.Opacity == 0 && front.Opacity != 0) {
+		return(FragmentCompositing::CompositedPixel{ front.Color, front.Opacity });
+	}
+
 	PaletteBlendContext const * blend_context = static_cast<PaletteBlendContext const *>(context);
 	unsigned int front_opacity = front.Opacity;
 	unsigned int back_weight = behind.Opacity * (100 - front_opacity);
