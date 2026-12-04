@@ -551,7 +551,6 @@ SurfaceRegion VoxelDrawSystem::Render(PaletteClass const * remap_palette)
 		VoxelDrawSystem::EnableZBuffer = previous_zbuffer;
 	} else if (composite_sections) {
 		static FragmentCompositing::Compositor compositor(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
-		static FragmentCompositing::CompositedPixel composited_pixels[VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT];
 
 		compositor.Reset(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
 		VoxelTranslucency::PaletteBlendContext blend_context = Get_Palette_Blend_Context(remap_palette);
@@ -569,14 +568,10 @@ SurfaceRegion VoxelDrawSystem::Render(PaletteClass const * remap_palette)
 				VOXEL_BITMAP_WIDTH, raster_bounds, index + 1 < VoxelRenderDataCount);
 		}
 
-		bool const resolved = compositor.Resolve(
-			composited_pixels, VoxelTranslucency::Blend_Palette_Fragment, &blend_context);
+		bool const resolved = VoxelTranslucency::Resolve_Section_Fragments(
+			compositor, VoxelDrawBuffer, VoxelDrawOpacityBuffer, VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT, blend_context);
 		assert(resolved);
 		(void)resolved;
-		for (unsigned int pixel = 0; pixel < VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT; pixel++) {
-			VoxelDrawBuffer[pixel] = static_cast<unsigned char>(composited_pixels[pixel].Color);
-			VoxelDrawOpacityBuffer[pixel] = composited_pixels[pixel].Opacity;
-		}
 
 		VoxelDrawSystem::EnableZBuffer = previous_zbuffer;
 	} else if (VoxelDrawSystem::EnableZBuffer) {

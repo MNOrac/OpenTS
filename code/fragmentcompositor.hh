@@ -33,6 +33,7 @@ namespace FragmentCompositing
 
 	// The caller defines color encoding, front-over-behind blending, and coverage semantics.
 	using BlendPolicy = CompositedPixel (*)(CompositedPixel const & behind, Fragment const & front, void * context);
+	using PixelSink = void (*)(std::size_t pixel_index, CompositedPixel const & pixel, void * context);
 
 
 	// Collects fragments and resolves each pixel in far-to-near depth order.
@@ -50,15 +51,22 @@ namespace FragmentCompositing
 			// Resolves into an exactly sized output; equal-depth fragments keep submission order.
 			bool Resolve(std::span<CompositedPixel> output, BlendPolicy blend, void * context);
 
+			// Reports occupied pixels in index order without clearing the caller's output.
+			bool Resolve_Active(std::size_t output_size, BlendPolicy blend, void * blend_context,
+				PixelSink sink, void * sink_context);
+
 		private:
 			struct FragmentRecord {
-				std::size_t PixelIndex;
-				std::size_t SubmissionOrder;
 				Fragment Value;
+				std::size_t Next;
 			};
 
+			static constexpr std::size_t NO_FRAGMENT = static_cast<std::size_t>(-1);
+			static constexpr std::size_t PIXELS_PER_WORD = 64;
 			std::size_t PixelCount;
-			std::size_t NextSubmissionOrder;
 			std::vector<FragmentRecord> Fragments;
+			std::vector<std::size_t> PixelHeads;
+			std::vector<std::size_t> PixelTails;
+			std::vector<std::uint64_t> ActivePixels;
 	};
 }

@@ -123,6 +123,26 @@ void VoxelTranslucency::Collect_Section_Fragments(
 }
 
 
+bool VoxelTranslucency::Resolve_Section_Fragments(
+	FragmentCompositing::Compositor & compositor, unsigned char * colors, unsigned char * opacities,
+	std::size_t pixel_count, PaletteBlendContext & context)
+{
+	struct Output {
+		unsigned char * Colors;
+		unsigned char * Opacities;
+	};
+	Output output = { colors, opacities };
+	std::fill_n(colors, pixel_count, 0);
+	std::fill_n(opacities, pixel_count, 0);
+	return(compositor.Resolve_Active(pixel_count, Blend_Palette_Fragment, &context,
+		[](std::size_t pixel_index, FragmentCompositing::CompositedPixel const & pixel, void * sink_context) {
+			Output & destination = *static_cast<Output *>(sink_context);
+			destination.Colors[pixel_index] = static_cast<unsigned char>(pixel.Color);
+			destination.Opacities[pixel_index] = pixel.Opacity;
+		}, &output));
+}
+
+
 /// <summary>
 /// Copies a source palette and substitutes the house colors across the voxel remap band.
 /// Each remap-band entry maps proportionally onto the supplied 16-color ramp.

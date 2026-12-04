@@ -48,6 +48,10 @@ namespace VoxelTranslucency
 		FragmentCompositing::Compositor & compositor, unsigned char * colors, unsigned char * opacities,
 		unsigned char * depths, int stride, Rect const & bounds, bool clear);
 
+	bool Resolve_Section_Fragments(
+		FragmentCompositing::Compositor & compositor, unsigned char * colors, unsigned char * opacities,
+		std::size_t pixel_count, PaletteBlendContext & context);
+
 	// Copies a source palette and replaces its remap band with the 16 supplied house colors.
 	void Build_Palette_With_Remap(
 		RGBStruct const * source_palette,
