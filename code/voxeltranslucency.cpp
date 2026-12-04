@@ -82,6 +82,17 @@ unsigned char VoxelTranslucency::Select_Blit_Translucency(unsigned char opacity)
 }
 
 
+void VoxelTranslucency::Clear_Invisible_Pixels(unsigned char * colors, unsigned char * opacities, std::size_t pixel_count)
+{
+	for (std::size_t pixel = 0; pixel < pixel_count; pixel++) {
+		if (colors[pixel] == 0 || opacities[pixel] == 0) {
+			colors[pixel] = 0;
+			opacities[pixel] = 0;
+		}
+	}
+}
+
+
 /// <summary>
 /// Copies a source palette and substitutes the house colors across the voxel remap band.
 /// Each remap-band entry maps proportionally onto the supplied 16-color ramp.

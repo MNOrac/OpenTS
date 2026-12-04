@@ -40,6 +40,9 @@ namespace VoxelTranslucency
 	// Maps nonzero visible opacity to the nearest translucency level supported by voxel blitters.
 	unsigned char Select_Blit_Translucency(unsigned char opacity);
 
+	// Clears pixels that a single-section compositor would discard.
+	void Clear_Invisible_Pixels(unsigned char * colors, unsigned char * opacities, std::size_t pixel_count);
+
 	// Copies a source palette and replaces its remap band with the 16 supplied house colors.
 	void Build_Palette_With_Remap(
 		RGBStruct const * source_palette,

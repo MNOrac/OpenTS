@@ -495,9 +495,9 @@ void VoxelDrawSystem::Render(Rect & rect, int & x, int & y)
 
 /// <summary>
 /// Draws prepared voxel objects and resolves translucent section overlaps.
-/// When any section is translucent and no shadow is queued, each section is captured
-/// separately and composited far-to-near. The optional palette supplies the owner's remap
-/// ramp so blended remap colors remain tied to that house.
+/// When multiple sections include translucency and no shadow is queued, each section is
+/// captured separately and composited far-to-near. The optional palette supplies the owner's
+/// remap ramp so blended remap colors remain tied to that house.
 /// </summary>
 /// <param name="remap_palette">The owning house palette, or null for the base voxel palette.</param>
 /// <returns>Returns with the region drawn -- the rectangle within the voxel buffer, and the
@@ -506,9 +506,6 @@ void VoxelDrawSystem::Render(Rect & rect, int & x, int & y)
 SurfaceRegion VoxelDrawSystem::Render(PaletteClass const * remap_palette)
 {
 	static VoxelRenderStruct * render_data[64];
-	static FragmentCompositing::Compositor compositor(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
-	static FragmentCompositing::CompositedPixel composited_pixels[VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT];
-
 	int index;
 
 	Vector3 center((MaxVoxelBounds.X + MinVoxelBounds.X) * 0.5f, (MaxVoxelBounds.Y + MinVoxelBounds.Y) * 0.5f, (MaxVoxelBounds.Z + MinVoxelBounds.Z) * 0.5f);
@@ -542,7 +539,19 @@ SurfaceRegion VoxelDrawSystem::Render(PaletteClass const * remap_palette)
 	}
 
 	bool const composite_sections = has_translucent_section && VoxelShadowRenderDataCount == 0;
-	if (composite_sections) {
+	if (composite_sections && VoxelRenderDataCount == 1) {
+		BOOL const previous_zbuffer = VoxelDrawSystem::EnableZBuffer;
+		VoxelDrawSystem::EnableZBuffer = true;
+		Clear_Buffer();
+		Clear_Z_Buffer();
+		render_data[0]->VoxLib->Render_Object(*render_data[0], center);
+		VoxelTranslucency::Clear_Invisible_Pixels(
+			VoxelDrawBuffer, VoxelDrawOpacityBuffer, VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
+		VoxelDrawSystem::EnableZBuffer = previous_zbuffer;
+	} else if (composite_sections) {
+		static FragmentCompositing::Compositor compositor(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
+		static FragmentCompositing::CompositedPixel composited_pixels[VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT];
+
 		compositor.Reset(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
 		VoxelTranslucency::PaletteBlendContext blend_context = Get_Palette_Blend_Context(remap_palette);
 		BOOL const previous_zbuffer = VoxelDrawSystem::EnableZBuffer;
