@@ -83,6 +83,13 @@ unsigned char VoxelTranslucency::Select_Blit_Translucency(unsigned char opacity)
 }
 
 
+/// <summary>
+/// Replaces visible colors with their palette lookup results and clears empty pixels in place.
+/// </summary>
+/// <param name="colors">The section's palette indices, with zero marking an empty pixel.</param>
+/// <param name="opacities">The section's percentage opacities, with zero marking an empty pixel.</param>
+/// <param name="pixel_count">The number of entries in each buffer.</param>
+/// <param name="context">The palette and matching lookups used to resolve visible pixels.</param>
 void VoxelTranslucency::Resolve_Single_Section_Pixels(
 	unsigned char * colors, unsigned char * opacities, std::size_t pixel_count, PaletteBlendContext & context)
 {
@@ -100,6 +107,16 @@ void VoxelTranslucency::Resolve_Single_Section_Pixels(
 }
 
 
+/// <summary>
+/// Queues visible pixels within the bounds and optionally clears the bounds in all three buffers.
+/// </summary>
+/// <param name="compositor">The compositor receiving the section's fragments.</param>
+/// <param name="colors">The section's palette indices, with zero marking an empty pixel.</param>
+/// <param name="opacities">The section's percentage opacities, with zero marking an empty pixel.</param>
+/// <param name="depths">The section's depth values.</param>
+/// <param name="stride">The buffer width in pixels.</param>
+/// <param name="bounds">A rectangle within the buffers and the compositor's pixel range.</param>
+/// <param name="clear">Whether to clear all three buffers within the rectangle after collection.</param>
 void VoxelTranslucency::Collect_Section_Fragments(
 	FragmentCompositing::Compositor & compositor, unsigned char * colors, unsigned char * opacities,
 	unsigned char * depths, int stride, Rect const & bounds, bool clear)
@@ -123,6 +140,15 @@ void VoxelTranslucency::Collect_Section_Fragments(
 }
 
 
+/// <summary>
+/// Clears the output buffers and writes the composited colors and opacities into them.
+/// </summary>
+/// <param name="compositor">The compositor holding the section fragments.</param>
+/// <param name="colors">Receives the resolved palette indices.</param>
+/// <param name="opacities">Receives the resolved percentage opacities.</param>
+/// <param name="pixel_count">The size of each output buffer and the compositor's pixel range.</param>
+/// <param name="context">The palette and matching lookups used for blending.</param>
+/// <returns>False if the pixel count differs from the compositor's range; the buffers remain cleared.</returns>
 bool VoxelTranslucency::Resolve_Section_Fragments(
 	FragmentCompositing::Compositor & compositor, unsigned char * colors, unsigned char * opacities,
 	std::size_t pixel_count, PaletteBlendContext & context)

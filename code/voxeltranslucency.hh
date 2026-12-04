@@ -33,6 +33,7 @@ namespace VoxelTranslucency
 	struct PaletteBlendContext {
 		RGBStruct const * Palette;				// Palette colors, with the house remap where supplied.
 		unsigned char const * ColorLookup;		// Maps quantized RGB values back to palette indices.
+		unsigned char const * PaletteIndexLookup;	// Quantized result for each palette index.
 	};
 
 	// Parses comma-separated translucency percentages and returns their inverse opacity.

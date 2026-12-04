@@ -769,6 +769,12 @@ void VoxelLibrary::Render_Object(VoxelRenderStruct & voxel, Vector3 & center)
 }
 
 
+/// <summary>
+/// Draws one voxel layer and optionally returns conservative bounds for its in-buffer writes.
+/// </summary>
+/// <param name="voxel">The render request, naming the layer and its transformed corners.</param>
+/// <param name="center">The point the projection is centered about.</param>
+/// <param name="raster_bounds">Receives the bounds when non-null.</param>
 void VoxelLibrary::Render_Object(VoxelRenderStruct & voxel, Vector3 & center, Rect * raster_bounds)
 {
 	LayerInfoStruct const & layerinfo = Get_Layer_Info(voxel.Layer, voxel.Info);
@@ -840,6 +846,12 @@ void VoxelLibrary::Render_Object(VoxelRenderStruct & voxel, Vector3 & center, Re
 }
 
 
+/// <summary>
+/// Returns conservative bounds for the projected layer's in-buffer pixel writes.
+/// A zero-sized layer returns an empty rectangle.
+/// </summary>
+/// <param name="state">The layer dimensions and fixed-point projection.</param>
+/// <returns>A rectangle within the voxel drawing buffer.</returns>
 Rect Voxel_Raster_Bounds(VoxelFuncArgumentStruct const & state)
 {
 	if (state.XSize == 0 || state.YSize == 0 || state.ZSize == 0) {
