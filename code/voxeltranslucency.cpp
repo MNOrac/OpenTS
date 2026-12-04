@@ -239,6 +239,24 @@ void VoxelTranslucency::Build_Palette_Color_Lookup(RGBStruct const * palette, un
 
 
 /// <summary>
+/// Builds the quantized lookup result for each palette index.
+/// Rebuild it when the palette or its color lookup changes.
+/// </summary>
+/// <param name="palette">The palette used by the blend context.</param>
+/// <param name="color_lookup">The matching 5-bit RGB lookup.</param>
+/// <param name="lookup">Receives one lookup result per palette index.</param>
+void VoxelTranslucency::Build_Palette_Index_Lookup(
+	RGBStruct const * palette, unsigned char const * color_lookup, unsigned char * lookup)
+{
+	for (int index = 0; index < VOXEL_PALETTE_SIZE; index++) {
+		RGBStruct const & color = palette[index];
+		unsigned int const lookup_index = ((color.Red >> 3) << 10) | ((color.Green >> 3) << 5) | (color.Blue >> 3);
+		lookup[index] = color_lookup[lookup_index];
+	}
+}
+
+
+/// <summary>
 /// Blends a palette-indexed fragment over the accumulated pixel using percentage coverage.
 /// The color lookup maps the blended RGB value back to an index for the outer draw blitter.
 /// </summary>
@@ -254,9 +272,7 @@ FragmentCompositing::CompositedPixel VoxelTranslucency::Blend_Palette_Fragment(
 	PaletteBlendContext const * blend_context = static_cast<PaletteBlendContext const *>(context);
 	unsigned int front_opacity = front.Opacity;
 	if ((behind.Opacity == 0 && front_opacity != 0) || front_opacity == 100) {
-		RGBStruct const & color = blend_context->Palette[front.Color];
-		unsigned int lookup_index = ((color.Red >> 3) << 10) | ((color.Green >> 3) << 5) | (color.Blue >> 3);
-		return(FragmentCompositing::CompositedPixel{ blend_context->ColorLookup[lookup_index], front.Opacity });
+		return(FragmentCompositing::CompositedPixel{ blend_context->PaletteIndexLookup[front.Color], front.Opacity });
 	}
 
 	unsigned int back_weight = behind.Opacity * (100 - front_opacity);

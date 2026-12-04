@@ -60,6 +60,7 @@ unsigned char Voxel256Array[VOXEL_PALETTE_SIZE];
 namespace {
 
 unsigned char VoxelBlendColorLookup[VoxelTranslucency::PALETTE_COLOR_LOOKUP_SIZE];
+unsigned char VoxelBlendPaletteIndexLookup[VOXEL_PALETTE_SIZE];
 
 struct PaletteBlendCacheEntry {
 	PaletteClass const * SourcePalette;	// Identifies the house scheme whose remap is cached.
@@ -67,6 +68,7 @@ struct PaletteBlendCacheEntry {
 	std::array<RGBStruct, VOXEL_PALETTE_SIZE> Palette;	// Voxel colors with the house ramp substituted.
 	std::array<RGBStruct, 16> RemapPalette;				// Last ramp used to build the lookup.
 	std::vector<unsigned char> ColorLookup;				// Quantized RGB to palette-index map.
+	std::array<unsigned char, VOXEL_PALETTE_SIZE> PaletteIndexLookup;
 
 	/// <summary>
 	/// Creates an unbuilt blend cache entry for one house palette.
@@ -128,6 +130,8 @@ void Build_Palette_Blend_Cache(PaletteBlendCacheEntry & cache, PaletteClass cons
 		VoxelRGBColors, remap_palette.data(), VPLRemapStart, VPLRemapEnd, cache.Palette.data());
 	std::copy(remap_palette.begin(), remap_palette.end(), cache.RemapPalette.begin());
 	VoxelTranslucency::Build_Palette_Color_Lookup(cache.Palette.data(), cache.ColorLookup.data());
+	VoxelTranslucency::Build_Palette_Index_Lookup(
+		cache.Palette.data(), cache.ColorLookup.data(), cache.PaletteIndexLookup.data());
 	cache.IsBuilt = true;
 }
 
@@ -141,7 +145,7 @@ void Build_Palette_Blend_Cache(PaletteBlendCacheEntry & cache, PaletteClass cons
 VoxelTranslucency::PaletteBlendContext Get_Palette_Blend_Context(PaletteClass const * house_palette)
 {
 	if (house_palette == NULL) {
-		return(VoxelTranslucency::PaletteBlendContext{ VoxelRGBColors, VoxelBlendColorLookup });
+		return(VoxelTranslucency::PaletteBlendContext{ VoxelRGBColors, VoxelBlendColorLookup, VoxelBlendPaletteIndexLookup });
 	}
 
 	PaletteBlendCacheEntry * cache_entry = NULL;
@@ -162,7 +166,7 @@ VoxelTranslucency::PaletteBlendContext Get_Palette_Blend_Context(PaletteClass co
 	}
 
 	return(VoxelTranslucency::PaletteBlendContext{
-		cache_entry->Palette.data(), cache_entry->ColorLookup.data() });
+		cache_entry->Palette.data(), cache_entry->ColorLookup.data(), cache_entry->PaletteIndexLookup.data() });
 }
 
 }
@@ -187,6 +191,7 @@ int VoxelDrawSystem::Load_VPL_File(FileClass & file)
 	if (result == 0) {
 		PaletteBlendCache.clear();
 		VoxelTranslucency::Build_Palette_Color_Lookup(VoxelRGBColors, VoxelBlendColorLookup);
+		VoxelTranslucency::Build_Palette_Index_Lookup(VoxelRGBColors, VoxelBlendColorLookup, VoxelBlendPaletteIndexLookup);
 	}
 	return(result);
 }

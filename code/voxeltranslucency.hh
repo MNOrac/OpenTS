@@ -64,6 +64,8 @@ namespace VoxelTranslucency
 	// Builds a 5-bit RGB lookup that selects the nearest nontransparent palette entry.
 	void Build_Palette_Color_Lookup(RGBStruct const * palette, unsigned char * lookup);
 
+	void Build_Palette_Index_Lookup(RGBStruct const * palette, unsigned char const * color_lookup, unsigned char * lookup);
+
 	// Blends one palette-indexed fragment over the accumulated pixel and quantizes the result.
 	FragmentCompositing::CompositedPixel Blend_Palette_Fragment(
 		FragmentCompositing::CompositedPixel const & behind,
