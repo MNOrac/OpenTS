@@ -12,6 +12,7 @@
 #include "voxeltranslucency.hh"
 #include "voxel.hh"
 
+#include <algorithm>
 #include <charconv>
 #include <cctype>
 
@@ -82,12 +83,41 @@ unsigned char VoxelTranslucency::Select_Blit_Translucency(unsigned char opacity)
 }
 
 
-void VoxelTranslucency::Clear_Invisible_Pixels(unsigned char * colors, unsigned char * opacities, std::size_t pixel_count)
+void VoxelTranslucency::Resolve_Single_Section_Pixels(
+	unsigned char * colors, unsigned char * opacities, std::size_t pixel_count, PaletteBlendContext & context)
 {
 	for (std::size_t pixel = 0; pixel < pixel_count; pixel++) {
 		if (colors[pixel] == 0 || opacities[pixel] == 0) {
 			colors[pixel] = 0;
 			opacities[pixel] = 0;
+		} else {
+			FragmentCompositing::CompositedPixel const result = Blend_Palette_Fragment(
+				{ 0, 0 }, { 0, colors[pixel], opacities[pixel] }, &context);
+			colors[pixel] = static_cast<unsigned char>(result.Color);
+			opacities[pixel] = result.Opacity;
+		}
+	}
+}
+
+
+void VoxelTranslucency::Collect_Section_Fragments(
+	FragmentCompositing::Compositor & compositor, unsigned char * colors, unsigned char * opacities,
+	unsigned char * depths, int stride, Rect const & bounds, bool clear)
+{
+	for (int y = bounds.Y; y < bounds.Y + bounds.Height; y++) {
+		int const first = y * stride + bounds.X;
+		int const last = first + bounds.Width;
+		for (int pixel = first; pixel < last; pixel++) {
+			if (colors[pixel] != 0 && opacities[pixel] != 0) {
+				bool const added = compositor.Add_Fragment(pixel, depths[pixel], colors[pixel], opacities[pixel]);
+				assert(added);
+				(void)added;
+			}
+		}
+		if (clear) {
+			std::fill(colors + first, colors + last, 0);
+			std::fill(opacities + first, opacities + last, 0);
+			std::fill(depths + first, depths + last, 0);
 		}
 	}
 }
@@ -175,12 +205,14 @@ FragmentCompositing::CompositedPixel VoxelTranslucency::Blend_Palette_Fragment(
 	FragmentCompositing::Fragment const & front,
 	void * context)
 {
-	if (behind.Opacity == 0 && front.Opacity != 0) {
-		return(FragmentCompositing::CompositedPixel{ front.Color, front.Opacity });
-	}
-
 	PaletteBlendContext const * blend_context = static_cast<PaletteBlendContext const *>(context);
 	unsigned int front_opacity = front.Opacity;
+	if ((behind.Opacity == 0 && front_opacity != 0) || front_opacity == 100) {
+		RGBStruct const & color = blend_context->Palette[front.Color];
+		unsigned int lookup_index = ((color.Red >> 3) << 10) | ((color.Green >> 3) << 5) | (color.Blue >> 3);
+		return(FragmentCompositing::CompositedPixel{ blend_context->ColorLookup[lookup_index], front.Opacity });
+	}
+
 	unsigned int back_weight = behind.Opacity * (100 - front_opacity);
 	unsigned int coverage = front_opacity * 100 + back_weight;
 

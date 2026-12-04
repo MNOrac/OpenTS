@@ -107,6 +107,7 @@ class VoxelLibrary
 		Vector3 Get_Bounding_Box_Center(int layer, int info);
 		int Memory_Used(void);
 		void Render_Object(VoxelRenderStruct & voxel, Vector3 & center);
+		void Render_Object(VoxelRenderStruct & voxel, Vector3 & center, Rect * raster_bounds);
 		void Render_Shadow(VoxelShadowRenderStruct & voxel, Vector3 & center);
 		void Compute_Bounding_Box(void);
 
@@ -129,6 +130,8 @@ class VoxelLibrary
 		LayerInfoStruct * LayerInfos;	/// Layer info data.
 		unsigned char * Data;			/// Section body data.
 };
+
+Rect Voxel_Raster_Bounds(VoxelFuncArgumentStruct const & state);
 
 void Precalculate_Normal_Lookup(Vector3 const & light, int normal_type);
 void Precalculate_Normal_Lookup(Vector3 const & light, Vector3 const & viewer, float specular_strength, int normal_type);

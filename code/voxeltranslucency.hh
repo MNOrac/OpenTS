@@ -10,6 +10,7 @@
 #pragma once
 
 #include "fragmentcompositor.hh"
+#include "rect.h"
 #include "rgb.h"
 
 #include <cstddef>
@@ -40,8 +41,12 @@ namespace VoxelTranslucency
 	// Maps nonzero visible opacity to the nearest translucency level supported by voxel blitters.
 	unsigned char Select_Blit_Translucency(unsigned char opacity);
 
-	// Clears pixels that a single-section compositor would discard.
-	void Clear_Invisible_Pixels(unsigned char * colors, unsigned char * opacities, std::size_t pixel_count);
+	void Resolve_Single_Section_Pixels(
+		unsigned char * colors, unsigned char * opacities, std::size_t pixel_count, PaletteBlendContext & context);
+
+	void Collect_Section_Fragments(
+		FragmentCompositing::Compositor & compositor, unsigned char * colors, unsigned char * opacities,
+		unsigned char * depths, int stride, Rect const & bounds, bool clear);
 
 	// Copies a source palette and replaces its remap band with the 16 supplied house colors.
 	void Build_Palette_With_Remap(

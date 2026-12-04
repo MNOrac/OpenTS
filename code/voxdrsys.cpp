@@ -545,8 +545,9 @@ SurfaceRegion VoxelDrawSystem::Render(PaletteClass const * remap_palette)
 		Clear_Buffer();
 		Clear_Z_Buffer();
 		render_data[0]->VoxLib->Render_Object(*render_data[0], center);
-		VoxelTranslucency::Clear_Invisible_Pixels(
-			VoxelDrawBuffer, VoxelDrawOpacityBuffer, VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
+		VoxelTranslucency::PaletteBlendContext blend_context = Get_Palette_Blend_Context(remap_palette);
+		VoxelTranslucency::Resolve_Single_Section_Pixels(
+			VoxelDrawBuffer, VoxelDrawOpacityBuffer, VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT, blend_context);
 		VoxelDrawSystem::EnableZBuffer = previous_zbuffer;
 	} else if (composite_sections) {
 		static FragmentCompositing::Compositor compositor(VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT);
@@ -557,21 +558,15 @@ SurfaceRegion VoxelDrawSystem::Render(PaletteClass const * remap_palette)
 		BOOL const previous_zbuffer = VoxelDrawSystem::EnableZBuffer;
 		VoxelDrawSystem::EnableZBuffer = true;
 
+		Clear_Buffer();
+		Clear_Z_Buffer();
 		// Isolate each layer so the compositor receives its own depth, color, and opacity.
 		for (index = 0; index < VoxelRenderDataCount; index++) {
-			Clear_Buffer();
-			Clear_Z_Buffer();
-			render_data[index]->VoxLib->Render_Object(*render_data[index], center);
-
-			for (unsigned int pixel = 0; pixel < VOXEL_BITMAP_WIDTH * VOXEL_BITMAP_HEIGHT; pixel++) {
-				if (VoxelDrawBuffer[pixel] != 0 && VoxelDrawOpacityBuffer[pixel] != 0) {
-					unsigned char depth = VoxelDrawZBuffer[pixel];
-					bool const added = compositor.Add_Fragment(
-						pixel, depth, VoxelDrawBuffer[pixel], VoxelDrawOpacityBuffer[pixel]);
-					assert(added);
-					(void)added;
-				}
-			}
+			Rect raster_bounds;
+			render_data[index]->VoxLib->Render_Object(*render_data[index], center, &raster_bounds);
+			VoxelTranslucency::Collect_Section_Fragments(
+				compositor, VoxelDrawBuffer, VoxelDrawOpacityBuffer, VoxelDrawZBuffer,
+				VOXEL_BITMAP_WIDTH, raster_bounds, index + 1 < VoxelRenderDataCount);
 		}
 
 		bool const resolved = compositor.Resolve(

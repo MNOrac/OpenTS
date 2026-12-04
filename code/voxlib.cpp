@@ -11,6 +11,7 @@
 
 #include "voxlib.h"
 
+#include "rect.h"
 #include "voxdrsys.h"
 #include "wwfile.h"
 
@@ -764,6 +765,12 @@ int VoxelLibrary::Memory_Used(void)
 /// <param name="center">The point the projection is centered about.</param>
 void VoxelLibrary::Render_Object(VoxelRenderStruct & voxel, Vector3 & center)
 {
+	Render_Object(voxel, center, nullptr);
+}
+
+
+void VoxelLibrary::Render_Object(VoxelRenderStruct & voxel, Vector3 & center, Rect * raster_bounds)
+{
 	LayerInfoStruct const & layerinfo = Get_Layer_Info(voxel.Layer, voxel.Info);
 	int orientation = voxel.AnchorCornerIndex;
 
@@ -824,8 +831,57 @@ void VoxelLibrary::Render_Object(VoxelRenderStruct & voxel, Vector3 & center)
 		funcnum |= 8;
 	}
 
+	if (raster_bounds != nullptr) {
+		*raster_bounds = Voxel_Raster_Bounds(arg);
+	}
+
 	VoxelCurrentOpacity = voxel.Opacity;
 	VoxelDrawFunctions[funcnum](&arg);
+}
+
+
+Rect Voxel_Raster_Bounds(VoxelFuncArgumentStruct const & state)
+{
+	if (state.XSize == 0 || state.YSize == 0 || state.ZSize == 0) {
+		return(Rect(0, 0, 0, 0));
+	}
+
+	auto axis_bounds = [&state](int axis, int & first, int & last) {
+		int minimum = state.TransformMatrix[0][axis];
+		int maximum = minimum;
+		int const sizes[] = { state.XSize, state.YSize, state.ZSize };
+		for (int direction = 0; direction < 3; direction++) {
+			int step = state.TransformMatrix[direction + 1][axis];
+			if (step >= 32768) {
+				step -= 65536;
+			}
+			int const extent = step * (sizes[direction] - 1);
+			minimum += (std::min)(extent, 0);
+			maximum += (std::max)(extent, 0);
+		}
+
+		// Fixed-point coordinates wrap at 65536, so a wrapping axis uses the full buffer.
+		if (minimum < 0 || maximum >= 65536) {
+			first = 0;
+			last = 255;
+		} else {
+			first = minimum >> 8;
+			last = maximum >> 8;
+		}
+	};
+
+	int left, right, top, bottom;
+	axis_bounds(0, left, right);
+	axis_bounds(1, top, bottom);
+
+	if (right == VOXEL_BITMAP_WIDTH - 1) {
+		// A two-pixel stamp at the right edge also writes the next row.
+		left = 0;
+		bottom = (std::min)(bottom + 1, VOXEL_BITMAP_HEIGHT - 1);
+	} else {
+		right++;
+	}
+	return(Rect(left, top, right - left + 1, bottom - top + 1));
 }
 
 
