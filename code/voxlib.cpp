@@ -1736,6 +1736,12 @@ void __cdecl Draw_Voxel_Regular_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 	 * Precompute screen projection deltas for every Z step
 	 */
 	Fill_Delta_Table2(state);
+	unsigned short const step_x = state->TransformMatrix[3].I;
+	unsigned short const step_y = state->TransformMatrix[3].J;
+	unsigned short const step_z = state->TransformMatrix[3].K;
+	int const stride_x = state->StrideX;
+	int const stride_y = state->StrideY;
+	int start_index = state->StartIndex;
 
 	/// Set starting 2D projection position
 	unsigned short pixel_x = state->TransformMatrix[0].I;
@@ -1744,7 +1750,7 @@ void __cdecl Draw_Voxel_Regular_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 
 	/// Iterate over voxel Y slices (rows)
 	for (unsigned int y = 0; y < state->YSize; y++) {
-		unsigned int base_index = state->StartIndex;
+		unsigned int base_index = start_index;
 		unsigned short row_start_x = pixel_x;
 		unsigned short row_start_y = pixel_y;
 		unsigned short row_start_z = pixel_z;
@@ -1754,7 +1760,7 @@ void __cdecl Draw_Voxel_Regular_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 			unsigned short column_start_x = pixel_x;
 			unsigned short column_start_y = pixel_y;
 			unsigned short column_start_z = pixel_z;
-			unsigned int data_offset = ((unsigned int *)state->StartOffset)[state->StartIndex];
+			unsigned int data_offset = ((unsigned int *)state->StartOffset)[start_index];
 
 			if (data_offset != UINT_MAX) {
 				unsigned char * ptr = state->DataOffset + data_offset;
@@ -1771,7 +1777,7 @@ void __cdecl Draw_Voxel_Regular_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 
 					pixel_x += VoxelPixelDeltaTable[delta][0];
 					pixel_y += VoxelPixelDeltaTable[delta][1];
-					pixel_z += state->TransformMatrix[3].K * delta;
+					pixel_z += step_z * delta;
 
 					remaining -= delta;
 
@@ -1820,9 +1826,9 @@ void __cdecl Draw_Voxel_Regular_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 								ptr++;
 							}
 
-							pixel_x += state->TransformMatrix[3].I;
-							pixel_y += state->TransformMatrix[3].J;
-							pixel_z += state->TransformMatrix[3].K;
+							pixel_x += step_x;
+							pixel_y += step_y;
+							pixel_z += step_z;
 							run_length--;
 						}
 					}
@@ -1836,15 +1842,16 @@ void __cdecl Draw_Voxel_Regular_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 			pixel_x = column_start_x + state->TransformMatrix[1].I;
 			pixel_y = column_start_y + state->TransformMatrix[1].J;
 			pixel_z = column_start_z + state->TransformMatrix[1].K;
-			state->StartIndex = state->StrideX + state->StartIndex;
+			start_index = stride_x + start_index;
 		}
 
 		/// Advance to next voxel row (Y direction)
 		pixel_x = row_start_x + state->TransformMatrix[2].I;
 		pixel_y = row_start_y + state->TransformMatrix[2].J;
 		pixel_z = row_start_z + state->TransformMatrix[2].K;
-		state->StartIndex = state->StrideY + base_index;
+		start_index = stride_y + base_index;
 	}
+	state->StartIndex = start_index;
 }
 
 
