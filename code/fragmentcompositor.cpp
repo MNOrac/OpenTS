@@ -34,6 +34,7 @@ void FragmentCompositing::Compositor::Reset(std::size_t pixel_count)
 {
 	PixelCount = pixel_count;
 	Fragments.clear();
+	FirstFragments.resize(pixel_count);
 	PixelHeads.assign(pixel_count, NO_FRAGMENT);
 	PixelTails.resize(pixel_count);
 	ActivePixels.assign(pixel_count / PIXELS_PER_WORD + (pixel_count % PIXELS_PER_WORD != 0), 0);
@@ -56,6 +57,13 @@ bool FragmentCompositing::Compositor::Add_Fragment(std::size_t pixel_index, int 
 	}
 
 	if (opacity != 0) {
+		if (PixelHeads[pixel_index] == NO_FRAGMENT) {
+			FirstFragments[pixel_index] = { depth, color, opacity };
+			PixelHeads[pixel_index] = INLINE_ONLY;
+			ActivePixels[pixel_index / PIXELS_PER_WORD] |= std::uint64_t{ 1 } << (pixel_index % PIXELS_PER_WORD);
+			return(true);
+		}
+
 		FragmentRecord record;
 		record.Value.Depth = depth;
 		record.Value.Color = color;
@@ -64,10 +72,9 @@ bool FragmentCompositing::Compositor::Add_Fragment(std::size_t pixel_index, int 
 		Fragments.push_back(record);
 
 		std::size_t const new_index = Fragments.size() - 1;
-		if (PixelHeads[pixel_index] == NO_FRAGMENT) {
+		if (PixelHeads[pixel_index] == INLINE_ONLY) {
 			PixelHeads[pixel_index] = new_index;
 			PixelTails[pixel_index] = new_index;
-			ActivePixels[pixel_index / PIXELS_PER_WORD] |= std::uint64_t{ 1 } << (pixel_index % PIXELS_PER_WORD);
 		} else if (Fragments[PixelTails[pixel_index]].Value.Depth <= depth) {
 			Fragments[PixelTails[pixel_index]].Next = new_index;
 			PixelTails[pixel_index] = new_index;
@@ -126,8 +133,20 @@ bool FragmentCompositing::Compositor::Resolve_Active(
 			std::size_t const pixel_index = word_index * PIXELS_PER_WORD + std::countr_zero(active);
 			active &= active - 1;
 			FragmentCompositing::CompositedPixel result = { 0, 0 };
-			for (std::size_t index = PixelHeads[pixel_index]; index != NO_FRAGMENT; index = Fragments[index].Next) {
-				result = blend(result, Fragments[index].Value, blend_context);
+			std::size_t index = PixelHeads[pixel_index];
+			Fragment const & first = FirstFragments[pixel_index];
+			if (index == INLINE_ONLY) {
+				result = blend(result, first, blend_context);
+			} else {
+				// The inline fragment was submitted before equal-depth overflow fragments.
+				while (index != NO_FRAGMENT && Fragments[index].Value.Depth < first.Depth) {
+					result = blend(result, Fragments[index].Value, blend_context);
+					index = Fragments[index].Next;
+				}
+				result = blend(result, first, blend_context);
+				for (; index != NO_FRAGMENT; index = Fragments[index].Next) {
+					result = blend(result, Fragments[index].Value, blend_context);
+				}
 			}
 			sink(pixel_index, result, sink_context);
 		}

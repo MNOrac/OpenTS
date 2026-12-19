@@ -62,9 +62,11 @@ namespace FragmentCompositing
 			};
 
 			static constexpr std::size_t NO_FRAGMENT = static_cast<std::size_t>(-1);
+			static constexpr std::size_t INLINE_ONLY = NO_FRAGMENT - 1;
 			static constexpr std::size_t PIXELS_PER_WORD = 64;
 			std::size_t PixelCount;
 			std::vector<FragmentRecord> Fragments;
+			std::vector<Fragment> FirstFragments;
 			std::vector<std::size_t> PixelHeads;
 			std::vector<std::size_t> PixelTails;
 			std::vector<std::uint64_t> ActivePixels;
